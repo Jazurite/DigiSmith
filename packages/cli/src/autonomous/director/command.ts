@@ -222,7 +222,7 @@ export function createDirectorCommand(depsFactory: () => DirectorDeps = defaultD
 
 // ---- the real dependencies: built only when a handler runs ----
 
-const notWired = (what: string) => async (): Promise<never> => { throw new Error(`${what} is not done by code: a herdr worker is started by the Director session from skills/director/refine-brief.md (runbook S0 to S6); record it with dg director decide --id restart-run`); };
+const notWired = (what: string) => async (): Promise<never> => { throw new Error(`${what} is not done by code: a herdr worker is started by the Director session from skills/refiner/brief.md (runbook S0 to S6); record it with dg director decide --id restart-run`); };
 
 function runSelf(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {

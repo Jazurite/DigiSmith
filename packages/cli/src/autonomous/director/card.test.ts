@@ -7,7 +7,7 @@ import { AUTHORITY } from "./authority.ts";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const card = readFileSync(join(ROOT, "skills/director/SKILL.md"), "utf8");
 const brief = readFileSync(join(ROOT, "skills/director/brief.md"), "utf8");
-const refineBrief = readFileSync(join(ROOT, "skills/director/refine-brief.md"), "utf8");
+const refinerCard = readFileSync(join(ROOT, "skills/refiner/SKILL.md"), "utf8");
 const docs = readFileSync(join(ROOT, "docs/director.md"), "utf8");
 
 /** The text of the `## Authority` section, up to the next `## ` heading. */
@@ -58,7 +58,8 @@ describe("skills/director/SKILL.md", () => {
     expect(card).toMatch(/dg director do[^\n]*cannot|cannot[^\n]*dg director do/i);
     expect(card).toContain("dg director decide --id restart-run");
     expect(card).toContain("dg director decide --id reprompt-run");
-    expect(card).toMatch(/refine-brief\.md/);
+    expect(card).toContain("skills/refiner/SKILL.md");
+    expect(card).not.toContain("refine-brief.md");
     expect(card).toMatch(/do it yourself in your own session/i);
   });
   it("F2: the Director keeps a Monitor watch on the refine worker's pane for 'STOP: plan-ready' and then asks the project conductor for the plan Reviewer; the wake-up rule has the exception", () => {
@@ -99,22 +100,21 @@ describe("skills/director/brief.md", () => {
   });
 });
 
-describe("skills/director/refine-brief.md", () => {
-  it("says: never edit the ticket description, never write the 'Authority change approved by Jack' line, name an authority path only when the plan changes it, and call the protected list 'the protected paths (section 13, DEFAULT_PROTECTED)'", () => {
-    expect(refineBrief).toMatch(/never edit the ticket description/i);
-    expect(refineBrief).toContain("Authority change approved by Jack");
-    expect(refineBrief).toMatch(/never write the .?Authority change approved by Jack/i);
-    expect(refineBrief).toMatch(/name an authority path only when the plan changes it/i);
-    expect(refineBrief).toContain("the protected paths (section 13, DEFAULT_PROTECTED)");
+describe("the refine worker's rules live in the Refiner card, not in the Director card", () => {
+  it("the Refiner card keeps the three worker-side rules the Director's brief had", () => {
+    expect(refinerCard).toMatch(/never edit the ticket description/i);
+    expect(refinerCard).toMatch(/never write the .?Authority change approved by Jack/i);
+    expect(refinerCard).toMatch(/name an authority path only when the plan changes it/i);
+    expect(refinerCard).toContain("the protected paths (section 13, DEFAULT_PROTECTED)");
   });
-  it("F6: the brief says the Director started you and watches your pane for the STOP line; it does not claim a conductor relays it", () => {
-    expect(refineBrief).toMatch(/Director started you/i);
-    expect(refineBrief).toMatch(/watches your pane[^\n]*STOP: plan-ready|STOP: plan-ready[^\n]*watches your pane/i);
-    expect(refineBrief).not.toMatch(/conductor that watches your pane|relays that line|agent prompt director/i);
+  it("the Director card does not copy the worker's text rules", () => {
+    expect(card).not.toContain("the protected paths (section 13, DEFAULT_PROTECTED)");
+    expect(card).not.toMatch(/name an authority path only when the plan changes it/i);
   });
-  it("has the shape of a refine worker brief: docs only, no worktree, no branch, board folder, STOP: plan-ready, placeholders", () => {
-    for (const s of ["docs only", "no worktree", "no branch", "STOP: plan-ready", "<KEY>", "<board folder>", "<seat>", "done"]) expect(refineBrief).toContain(s);
-    expect(refineBrief).toMatch(/never scope a commit with the ticket key/i);
+  it("the Director card says the Director only starts a Refiner and runs the gate", () => {
+    expect(card).toMatch(/starts? a Refiner/i);
+    expect(card).toContain("STOP: needs-decision");
+    expect(card).toContain("dg director refine-release");
   });
 });
 
