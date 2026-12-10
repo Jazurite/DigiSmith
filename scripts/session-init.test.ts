@@ -439,3 +439,18 @@ describe("loadVoiceDigest", () => {
     expect(await loadVoiceDigest(voiceInitPath, "std.md")).toBe("digest for std.md");
   });
 });
+
+describe("factory card (DGS-808)", () => {
+  it("is shown only to a Maestro session", async () => {
+    const { isMaestroSession } = await import("./session-init.ts");
+    expect(isMaestroSession({})).toBe(true);
+    expect(isMaestroSession({ HERDR_PANE_ID: "w2:p1" })).toBe(false);
+    expect(isMaestroSession({ DIGISMITH_ROLE: "builder" })).toBe(false);
+  });
+  it("reads the shipped card", async () => {
+    const path = await import("node:path");
+    const { readFactoryCard } = await import("./session-init.ts");
+    const card = readFactoryCard(path.dirname(new URL(import.meta.url).pathname));
+    expect(card).toMatch(/herdr workers through a conductor/);
+  });
+});

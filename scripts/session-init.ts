@@ -73,6 +73,23 @@ export async function loadVoiceDigest(voiceInitPath: string, standardPath: strin
   return typeof mod.conversationDigest === "function" ? mod.conversationDigest(standardPath) : null;
 }
 
+export const FACTORY_CARD_PATH = path.join("session-init", "factory-card.md");
+
+// DGS-808: a Maestro session (outside herdr, no worker role) in a DigiSmith project gets the factory card,
+// so a fresh session delegates instead of doing all the work inline.
+export function isMaestroSession(env: NodeJS.ProcessEnv): boolean {
+  return !env.HERDR_PANE_ID && !env.DIGISMITH_ROLE;
+}
+
+export function readFactoryCard(scriptDir: string): string | undefined {
+  try {
+    const text = fs.readFileSync(path.join(scriptDir, FACTORY_CARD_PATH), "utf8").trim();
+    return text || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function formatBanner(profile: string, voiceSummary: string | null): string {
   const parts = [`profile=${profile}`];
   if (voiceSummary) parts.push(`voices=${voiceSummary}`);
@@ -93,7 +110,13 @@ export async function main(): Promise<void> {
   }
   try {
     const lineagePointer = buildLineagePointer(resolveMainRoot(process.cwd()));
-    if (lineagePointer) console.log(lineagePointer);
+    if (lineagePointer) {
+      console.log(lineagePointer);
+      if (isMaestroSession(process.env)) {
+        const card = readFactoryCard(scriptDir);
+        if (card) console.log(card);
+      }
+    }
   } catch (err) {
     console.error(`session-init: failed (${(err as Error).message})`);
     process.exitCode = 1;
