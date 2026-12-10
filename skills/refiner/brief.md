@@ -8,7 +8,9 @@ You are the Refiner worker `{{AGENT}}` for {{KEY}}. You run on seat {{SEAT}}. Th
 3. The ticket: `dg clickup get-task {{KEY}}`.
 
 ## What to do
-Write `spec.md`, `plan.md` and `refiner.md` in the board folder `{{BOARD}}`, as the card says. Then print one line: `STOP: plan-ready {{BOARD}}`. Wait. The Director or the conductor sends the review result once. When it is clean, print `done` and stop.
+Write `spec.md`, `plan.md` and `refiner.md` in the board folder `{{BOARD}}`, as the card says. Use the gates of {{MODE}} mode in the card.
+- In factory mode, end each round with one line, `STOP: plan-ready {{BOARD}}`. Wait. The Director relays the review result once. When it is clean, print `done` and stop.
+- In attended mode, stop after each checkpoint (1 spec, 2 plan, 3 refiner.md) and wait for `approved: checkpoint N`. After checkpoint 3 is approved, print `done` and stop.
 
 ## Rules (the card has them all)
 - docs only, no worktree, no branch. Leave the files uncommitted. Never scope a commit with the ticket key.

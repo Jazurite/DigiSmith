@@ -66,6 +66,10 @@ describe("refiner brief", () => {
     expect(brief).toContain("the protected paths (section 13, DEFAULT_PROTECTED)");
     expect(brief).toMatch(/never answer a permission prompt/i);
   });
+  it("names both modes and the attended checkpoints", () => {
+    expect(brief).toContain("attended");
+    expect(brief).toContain("checkpoint");
+  });
   it("registers the session with a tokens role", () => {
     const m = brief.match(/entry\.ts session --ticket \{\{KEY\}\} --role (\S+?)`/);
     expect(m).not.toBeNull();
