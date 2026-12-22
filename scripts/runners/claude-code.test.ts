@@ -12,7 +12,7 @@ describe("claudeCode.buildConfig", () => {
     expect(claudeCode.buildConfig(tokenreply, "task")).toEqual({
       baseUrl: "https://api.tokenreply.com/v1",
       credentialEnv: "TOKENREPLY_API_KEY",
-      model: "moonshotai/kimi-k3.1-pro",
+      model: "kimi-k3.1-pro",
     });
   });
 });

@@ -48,6 +48,20 @@ describe("loadMatrix", () => {
     expect(() => loadMatrix(p)).toThrow(/model/i);
   });
 
+  it("rejects an empty fallback", () => {
+    const p = tmpMatrix(
+      '{"stages":{"build":{"tier":"muscle","provider":"tokenreply","model":"x","fallback":""}}}',
+    );
+    expect(() => loadMatrix(p)).toThrow(/fallback/i);
+  });
+
+  it("carries a valid fallback", () => {
+    const p = tmpMatrix(
+      '{"stages":{"build":{"tier":"muscle","provider":"tokenreply","model":"a","fallback":"b"}}}',
+    );
+    expect(loadMatrix(p).build.fallback).toBe("b");
+  });
+
   it("throws a named error on malformed JSON", () => {
     const p = tmpMatrix("{ not json");
     expect(() => loadMatrix(p)).toThrow(/model-matrix.*parse/i);
@@ -59,12 +73,13 @@ describe("loadMatrix", () => {
 });
 
 describe("selectForStage", () => {
-  it("returns the build triple from the shipped matrix", () => {
+  it("returns the build triple + fallback from the shipped matrix", () => {
     const got = selectForStage("build", MATRIX_PATH);
     expect(got).toEqual({
       tier: "muscle",
       provider: "tokenreply",
-      model: "moonshotai/kimi-k3.1-pro",
+      model: "kimi-k3.1-pro",
+      fallback: "kimi-k2.7-code",
     });
   });
 

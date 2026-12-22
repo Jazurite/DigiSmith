@@ -8,6 +8,9 @@ import { selectForStage } from "../model-matrix.ts";
  * role, and any other provider, keeps the provider's own model. A build stage
  * that resolves to a brain tier is a config error — offload runs open-weight
  * muscle only.
+ *
+ * This returns the matrix's *primary* model. The runtime choice between primary
+ * and fallback (when the primary is unavailable) is `pickBuildModel`.
  */
 export function resolveModelForRole(
   provider: GatewayProvider,
@@ -26,4 +29,75 @@ export function resolveModelForRole(
     }
   }
   return provider.model(role);
+}
+
+export interface BuildModelChoice {
+  model: string;
+  provider: string;
+  usedFallback: boolean;
+}
+
+/** Returns true when `model` answers a tiny completion, false otherwise. */
+export type ModelProbe = (model: string) => Promise<boolean>;
+
+/**
+ * Pick the Build model at dispatch time. The matrix build entry's primary is
+ * used when the probe says it is live; otherwise its fallback is used. With no
+ * fallback configured, the primary is returned unprobed.
+ */
+export async function pickBuildModel(probe: ModelProbe, path?: string): Promise<BuildModelChoice> {
+  const entry = selectForStage("build", path);
+  if (entry.tier !== "muscle") {
+    throw new Error(
+      `model-matrix: build stage resolved to tier "${entry.tier}" but offload needs muscle`,
+    );
+  }
+  if (!entry.fallback) {
+    return { model: entry.model, provider: entry.provider, usedFallback: false };
+  }
+  let healthy = false;
+  try {
+    healthy = await probe(entry.model);
+  } catch {
+    healthy = false;
+  }
+  return healthy
+    ? { model: entry.model, provider: entry.provider, usedFallback: false }
+    : { model: entry.fallback, provider: entry.provider, usedFallback: true };
+}
+
+/**
+ * Default probe: ask the provider's OpenAI-compatible endpoint for a 1-token
+ * completion, bounded by `timeoutMs`. A 2xx answer means live; a non-2xx,
+ * timeout or network error means not.
+ */
+export function tokenReplyProbe(
+  baseUrl: string,
+  apiKey: string,
+  timeoutMs = 10_000,
+): ModelProbe {
+  return async (model: string): Promise<boolean> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1,
+          messages: [{ role: "user", content: "ping" }],
+        }),
+        signal: controller.signal,
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 }

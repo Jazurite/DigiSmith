@@ -8,6 +8,8 @@ export interface StageModel {
   tier: Tier;
   provider: string;
   model: string;
+  /** Optional alternate model id for a muscle stage, used when the primary is unavailable. */
+  fallback?: string;
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +19,7 @@ function validateEntry(stage: string, raw: unknown): StageModel {
   if (typeof raw !== "object" || raw === null) {
     throw new Error(`model-matrix: stage "${stage}" is not an object`);
   }
-  const { tier, provider, model } = raw as Record<string, unknown>;
+  const { tier, provider, model, fallback } = raw as Record<string, unknown>;
   if (tier !== "brain" && tier !== "muscle") {
     throw new Error(
       `model-matrix: stage "${stage}" has an invalid tier ${JSON.stringify(tier)} (want brain|muscle)`,
@@ -39,7 +41,14 @@ function validateEntry(stage: string, raw: unknown): StageModel {
       `model-matrix: stage "${stage}" is muscle but provider is claude (muscle must not be claude)`,
     );
   }
-  return { tier, provider, model };
+  const entry: StageModel = { tier, provider, model };
+  if (fallback !== undefined) {
+    if (typeof fallback !== "string" || fallback.length === 0) {
+      throw new Error(`model-matrix: stage "${stage}" has an empty fallback`);
+    }
+    entry.fallback = fallback;
+  }
+  return entry;
 }
 
 export function loadMatrix(path: string = MATRIX_PATH): Record<string, StageModel> {

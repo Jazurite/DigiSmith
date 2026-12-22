@@ -4,7 +4,7 @@
     "brainstorming": { "tier": "muscle", "provider": "tokenreply", "model": "gpt-6.2-astra" },
     "planning":      { "tier": "muscle", "provider": "tokenreply", "model": "gpt-6.1-sol" },
     "refinement":    { "tier": "brain",  "provider": "claude",     "model": "claude-opus-5-5" },
-    "build":         { "tier": "muscle", "provider": "tokenreply", "model": "moonshotai/kimi-k3.1-pro" },
+    "build":         { "tier": "muscle", "provider": "tokenreply", "model": "kimi-k3.1-pro", "fallback": "kimi-k2.7-code" },
     "review":        { "tier": "brain",  "provider": "claude",     "model": "claude-opus-5-5" },
     "fixer":         { "tier": "brain",  "provider": "claude",     "model": "claude-sonnet-5-5" },
     "finishing":     { "tier": "muscle", "provider": "tokenreply", "model": "swe-2-flash" },
