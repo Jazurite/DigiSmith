@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { GatewayProvider, OffloadRole } from "../providers/types.ts";
 import type { ParsedResult, Runner } from "./types.ts";
 import { hasXtmlToolCallChannel } from "./kimi-k3-xtml-parser.ts";
+import { resolveModelForRole } from "./resolve-model.ts";
 
 const KNOWN_STATUSES = new Set(["success", "error", "interrupted"]);
 
@@ -47,7 +48,7 @@ function parseResult(eventsFile: string): ParsedResult {
 export const claudeCode: Runner = {
   name: "claude-code",
   buildConfig(provider: GatewayProvider, role: OffloadRole) {
-    return { baseUrl: provider.baseUrl, credentialEnv: provider.credentialEnv, model: provider.model(role) };
+    return { baseUrl: provider.baseUrl, credentialEnv: provider.credentialEnv, model: resolveModelForRole(provider, role) };
   },
   parseResult,
 };

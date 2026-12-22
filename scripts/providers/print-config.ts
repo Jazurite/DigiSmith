@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs, requireArgs } from "../cli-args.ts";
 import { resolveProvider } from "./registry.ts";
 import { resolveRunner } from "../runners/registry.ts";
+import { resolveModelForRole } from "../runners/resolve-model.ts";
 import type { GatewayProvider, OffloadRole } from "./types.ts";
 
 const DEFAULT_OUTPUT_LIMIT = 65535;
@@ -10,7 +11,7 @@ export function buildOpencodeProviderBlock(
   provider: GatewayProvider,
   role: OffloadRole,
 ): Record<string, unknown> {
-  const modelId = provider.model(role);
+  const modelId = resolveModelForRole(provider, role);
   return {
     [provider.name]: {
       npm: "@ai-sdk/openai-compatible",
