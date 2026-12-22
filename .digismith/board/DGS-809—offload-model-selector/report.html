@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGS-809 Implementation Report</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #5a5a5a; --border: #dcdcdc;
+    --code-bg: #f4f4f4; --accent: #7a4fb5; --card-bg: #faf9fc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16151a; --fg:#e8e6ee; --muted:#a3a0ac; --border:#332f3d;
+      --code-bg:#211f28; --accent:#b892ea; --card-bg:#1d1b23; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.6; max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 6rem;
+  }
+  header.doc-head { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 2rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .4rem; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .meta span { margin-right: 1.2rem; }
+  .badge {
+    display: inline-block; border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 999px; padding: .1rem .6rem; font-size: .78rem; font-weight: 600;
+  }
+  section { margin-bottom: 2.6rem; }
+  h2 { font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+  h3 { font-size: 1.05rem; color: var(--accent); margin-top: 1.6rem; }
+  code { background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .88em; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1rem; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .3rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 1rem 0; }
+  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: var(--card-bg); }
+  .callout { border-left: 3px solid var(--accent); background: var(--card-bg);
+    padding: .8rem 1.1rem; border-radius: 0 8px 8px 0; font-size: .92rem; }
+  footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--border);
+    padding-top: 1rem; margin-top: 3rem; }
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <span class="badge">implemented</span>
+  <h1>DGS-809 — Per-stage model selector for the Scripture: report</h1>
+  <div class="meta">
+    <span>Date: 2026-12-22</span>
+    <span>Ticket: DGS-809</span>
+    <span>Branch: DGS-809__offload-model-selector</span>
+  </div>
+</header>
+
+<section>
+  <h2>What shipped</h2>
+  <ul>
+    <li><code>standards/global/model-matrix.json</code> — the Scripture's brain/muscle matrix, one entry per stage (<code>tier</code>, <code>provider</code>, <code>model</code>). Build = <code>moonshotai/kimi-k3.1-pro</code>.</li>
+    <li><code>scripts/model-matrix.ts</code> — the selector: <code>loadMatrix</code> / <code>selectForStage</code>, with load-time validation (tier ∈ brain|muscle, brain⇒claude, muscle⇒not-claude, missing fields, malformed/missing file, unknown stage throws).</li>
+    <li><code>scripts/runners/resolve-model.ts</code> — routes the offload Build role (<code>task</code>) through the selector when the dispatch provider matches the matrix's named provider.</li>
+    <li>Wired <code>scripts/runners/claude-code.ts</code> and <code>scripts/providers/print-config.ts</code> (the opencode path) to use the resolver. Retires the stale <code>kimi-k3</code> id from the task path.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Tests</h2>
+  <p>TDD throughout, vitest, pnpm. Full suite green: <strong>358 files, 5973 tests passing</strong>. New: 9 selector tests + 3 resolver tests. Updated 3 existing <code>tokenreply</code>+<code>task</code> expectations (model source moved to the matrix).</p>
+</section>
+
+<section>
+  <h2>Deviations from the plan</h2>
+  <table>
+    <tr><th>Change</th><th>Why</th></tr>
+    <tr><td>Matrix is JSON, not YAML</td><td>Repo has zero runtime deps and no YAML parser; JSON parses with built-in <code>JSON.parse</code>.</td></tr>
+    <tr><td>Wired <code>print-config.ts</code>, not <code>opencode.ts</code></td><td>The opencode model resolution lives in <code>buildOpencodeProviderBlock</code>, which the plan mis-located.</td></tr>
+    <tr><td>Added a provider-match guard</td><td>Correctness fix: without it a non-tokenreply <code>task</code> dispatch would get a tokenreply model id on the wrong base URL.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Verification — the Build model</h2>
+  <p>Build points at <code>moonshotai/kimi-k3.1-pro</code>, which does not need native structured tool-calling: the offload path already carries a <strong>format-based</strong> repair — <code>hasXtmlToolCallChannel</code> detects the leaked <code>&lt;|open|&gt;…tools…&lt;|sep|&gt;</code> K3 channel (ref: vLLM <code>kimi_k3_tool_parser.py</code>) and <code>kimi-k3-xtml-parser.ts</code> decodes it into a real tool call, model-agnostic within the K3 family, via the agentic bridge.</p>
+  <div class="callout">Caveat: the recovery is bounded (~3 tool calls per dispatch). A very tool-heavy build could exceed it; the one-line fallback is <code>kimi-k2.7-code</code>. The true end-to-end proof is a live offloaded build (not yet run — this build was done by the Claude brain lane, bootstrap).</div>
+</section>
+
+<section>
+  <h2>Scope &amp; follow-ups</h2>
+  <ul>
+    <li>In scope and done: matrix + selector + Build wiring.</li>
+    <li>Follow-ups (not built): escalation (muscle fails → Claude, the last line); routing the other nine stages through the matrix; a live offloaded-build confirmation of kimi-k3.1-pro; cost-ranking the muscle lanes; a per-profile matrix override.</li>
+  </ul>
+</section>
+
+<footer>DigiSmith · .digismith/board/DGS-809—offload-model-selector/report.html</footer>
+
+</body>
+</html>
