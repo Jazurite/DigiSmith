@@ -86,4 +86,16 @@ describe("selectForStage", () => {
   it("throws on an unknown stage", () => {
     expect(() => selectForStage("buidl", MATRIX_PATH)).toThrow(/unknown stage.*buidl/i);
   });
+
+  it("every muscle stage carries a fallback; brain stages carry none", () => {
+    const m = loadMatrix(MATRIX_PATH);
+    for (const [stage, entry] of Object.entries(m)) {
+      if (entry.tier === "muscle") {
+        expect(entry.fallback, `${stage} should have a fallback`).toBeTruthy();
+        expect(entry.fallback).not.toBe(entry.model);
+      } else {
+        expect(entry.fallback, `${stage} (brain) should have no fallback`).toBeUndefined();
+      }
+    }
+  });
 });

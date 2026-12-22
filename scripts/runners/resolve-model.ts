@@ -31,25 +31,33 @@ export function resolveModelForRole(
   return provider.model(role);
 }
 
-export interface BuildModelChoice {
+export interface StageModelChoice {
   model: string;
   provider: string;
   usedFallback: boolean;
 }
 
+/** Back-compat alias for the Build-specific name. */
+export type BuildModelChoice = StageModelChoice;
+
 /** Returns true when `model` answers a tiny completion, false otherwise. */
 export type ModelProbe = (model: string) => Promise<boolean>;
 
 /**
- * Pick the Build model at dispatch time. The matrix build entry's primary is
+ * Pick a muscle stage's model at dispatch time. The matrix entry's primary is
  * used when the probe says it is live; otherwise its fallback is used. With no
- * fallback configured, the primary is returned unprobed.
+ * fallback configured, the primary is returned unprobed. A non-muscle stage is
+ * a config error — offload runs open-weight muscle only.
  */
-export async function pickBuildModel(probe: ModelProbe, path?: string): Promise<BuildModelChoice> {
-  const entry = selectForStage("build", path);
+export async function pickStageModel(
+  stage: string,
+  probe: ModelProbe,
+  path?: string,
+): Promise<StageModelChoice> {
+  const entry = selectForStage(stage, path);
   if (entry.tier !== "muscle") {
     throw new Error(
-      `model-matrix: build stage resolved to tier "${entry.tier}" but offload needs muscle`,
+      `model-matrix: ${stage} stage resolved to tier "${entry.tier}" but offload needs muscle`,
     );
   }
   if (!entry.fallback) {
@@ -64,6 +72,11 @@ export async function pickBuildModel(probe: ModelProbe, path?: string): Promise<
   return healthy
     ? { model: entry.model, provider: entry.provider, usedFallback: false }
     : { model: entry.fallback, provider: entry.provider, usedFallback: true };
+}
+
+/** Build-stage convenience wrapper over `pickStageModel`. */
+export async function pickBuildModel(probe: ModelProbe, path?: string): Promise<StageModelChoice> {
+  return pickStageModel("build", probe, path);
 }
 
 /**
