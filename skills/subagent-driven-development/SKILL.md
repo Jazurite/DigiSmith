@@ -5,16 +5,16 @@ description: Use when executing implementation plans with independent tasks in t
 
 # Subagent-Driven Development
 
-Execute plan by dispatching a fresh implementer subagent per task, a task review (spec compliance + code quality) after each, and a broad whole-branch review at the end.
+Execute plan by reading the grade of every task, dispatching a fresh implementer subagent per task with the check its grade asks for, and a broad whole-branch review at the end.
 
 **Why subagents:** You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
 
-**Core principle:** Fresh subagent per task + task review (spec + quality) + broad final review = high quality, fast iteration
+**Core principle:** Graded tasks + fresh subagent per task + the check the grade asks for + broad final review = high quality at the lowest cost
 
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.
 
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
+**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, a limit or a switch that needs your human partner (Limits and Switches), or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
 
 ## When to Use
 
@@ -39,7 +39,7 @@ digraph when_to_use {
 **vs. Executing Plans (parallel session):**
 - Same session (no context switch)
 - Fresh subagent per task (no context pollution)
-- Review after each task (spec compliance + code quality), broad review at the end
+- A check after each task that fits its grade, broad review at the end
 - Faster iteration (no human-in-loop between tasks)
 
 ## The Process
@@ -54,48 +54,56 @@ digraph process {
         "Implementer asks questions?" [shape=diamond];
         "Answer questions, provide context" [shape=box];
         "Implementer implements, tests, commits, self-reviews" [shape=box];
+        "Standard: one proofread by the same implementer" [shape=box];
+        "Tests pass?" [shape=diamond];
+        "Heavy or risk 2?" [shape=diamond];
         "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [shape=box];
         "Spec ✅ and quality approved?" [shape=diamond];
         "Finding conflicts with plan text?" [shape=diamond];
         "Ask human partner which governs" [shape=box];
-        "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" [shape=box];
+        "Fix with the fixer role (next try)" [shape=box];
         "Dispatch scoped re-review (./re-review-prompt.md)" [shape=box];
         "All findings addressed?" [shape=diamond];
-        "R = 5?" [shape=diamond];
+        "Tries or money used up?" [shape=diamond];
         "Adjudicate each open finding" [shape=box];
         "Any load-bearing finding?" [shape=diamond];
-        "STOP: report BLOCKED to human partner" [shape=box];
+        "STOP: keep the work, ask human partner" [shape=box];
         "Park findings in ledger with rulings" [shape=box];
         "Append completion to ledger, mark todo complete" [shape=box];
     }
 
-    "Setup: worktree, ledger check, read plan, pre-flight review" [shape=box];
+    "Setup: worktree, ledger check, read plan, pre-flight review, read grades" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
     "Use digismith:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: worktree, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Setup: worktree, ledger check, read plan, pre-flight review, read grades" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
     "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
     "Implementer asks questions?" -> "Implementer implements, tests, commits, self-reviews" [label="no"];
-    "Implementer implements, tests, commits, self-reviews" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)";
+    "Implementer implements, tests, commits, self-reviews" -> "Standard: one proofread by the same implementer";
+    "Standard: one proofread by the same implementer" -> "Tests pass?";
+    "Tests pass?" -> "Tries or money used up?" [label="no"];
+    "Tests pass?" -> "Heavy or risk 2?" [label="yes"];
+    "Heavy or risk 2?" -> "Append completion to ledger, mark todo complete" [label="no"];
+    "Heavy or risk 2?" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [label="yes"];
     "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" -> "Spec ✅ and quality approved?";
     "Spec ✅ and quality approved?" -> "Append completion to ledger, mark todo complete" [label="yes"];
     "Spec ✅ and quality approved?" -> "Finding conflicts with plan text?" [label="no"];
     "Finding conflicts with plan text?" -> "Ask human partner which governs" [label="yes"];
-    "Ask human partner which governs" -> "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model";
-    "Finding conflicts with plan text?" -> "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" [label="no"];
-    "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" -> "Dispatch scoped re-review (./re-review-prompt.md)";
+    "Ask human partner which governs" -> "Fix with the fixer role (next try)";
+    "Finding conflicts with plan text?" -> "Fix with the fixer role (next try)" [label="no"];
+    "Fix with the fixer role (next try)" -> "Dispatch scoped re-review (./re-review-prompt.md)";
     "Dispatch scoped re-review (./re-review-prompt.md)" -> "All findings addressed?";
     "All findings addressed?" -> "Append completion to ledger, mark todo complete" [label="yes"];
-    "All findings addressed?" -> "R = 5?" [label="no"];
-    "R = 5?" -> "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" [label="no - next round"];
-    "R = 5?" -> "Adjudicate each open finding" [label="yes - breaker trips"];
+    "All findings addressed?" -> "Tries or money used up?" [label="no"];
+    "Tries or money used up?" -> "Fix with the fixer role (next try)" [label="no - next try"];
+    "Tries or money used up?" -> "Adjudicate each open finding" [label="yes"];
     "Adjudicate each open finding" -> "Any load-bearing finding?";
-    "Any load-bearing finding?" -> "STOP: report BLOCKED to human partner" [label="yes"];
+    "Any load-bearing finding?" -> "STOP: keep the work, ask human partner" [label="yes"];
     "Any load-bearing finding?" -> "Park findings in ledger with rulings" [label="no"];
     "Park findings in ledger with rulings" -> "Append completion to ledger, mark todo complete";
     "Append completion to ledger, mark todo complete" -> "More tasks remain?";
@@ -146,7 +154,7 @@ a ledger file, not only in todos.
   line names your plan file, tasks with a `Task <N>: complete` line are DONE
   — do not re-dispatch them; resume at the first task without one. A task
   with a `Task <N>: fix round` line and no `Task <N>: complete` line is
-  mid-loop: resume the loop at the round after the highest `fix round <R>/5`.
+  mid-loop: resume the loop at the round after the highest `fix round <R>/<rounds allowed>`.
   A ledger whose first line names a different plan file is another
   plan's progress: leave it in place and start your own, fresh.
 - Create the ledger with its identity as the first line:
@@ -186,42 +194,69 @@ Constraint contradicting the actual codebase IS a finding under the first
 bullet above; present it and let your human partner decide which text
 governs, even when you're sure you already know the answer.
 
+## Read the Grade of Every Task
+
+The pages in DigiSmith's `standards/scripture/` decide the level, the models, the limits and what each role sees.
+`<digismith-root>` is two levels up from this skill's base directory. Read the five pages once, at setup.
+Never paste them into a builder's or a reviewer's prompt.
+
+The tasks were graded during refinement. Before Task 1, copy the lines of the plan's `## Task Grades` section to the ledger,
+one line per task:
+
+`Task <N>: grade size=<0-2> clarity=<0-2> logic=<0-2> risk=<0-2> checking=<0-2> total=<T> level=<Light|Standard|Heavy>`
+
+Do not grade a task again and do not change its grade. When a grade looks wrong, tell your human partner.
+
+**When a task has no grade** (an older plan, or a task that was added during the build), dispatch ONE fresh grader
+(`digismith:scripture-grader`) for all the tasks without one. Give it the plan path,
+`<digismith-root>/standards/scripture/task-grading.md`, and a list of the test files. Give it no model names and no prices.
+It returns five scores for each task. Add them up yourself and write the same ledger lines. A resumed session reads the ledger.
+
+| Grade | Builder | Check before the task is complete |
+|---|---|---|
+| Light | `build-small`, low effort | The tests |
+| Standard | `build-small` | One proofread by the builder, then the tests |
+| Heavy | `build-hard` | The tests, then the task review, then the fixer |
+| Any level with risk 2 | By its total | Its own check, then the task review, then the fixer |
+
 ## Model Selection
 
-Use the least powerful model that can handle each role to conserve cost and increase speed.
+Each role has its own agent type, with the exact model and effort of `<digismith-root>/standards/global/scripture-matrix.json`.
+Do not choose by feel.
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
+| Dispatch | Agent type | Stage in the matrix |
+|---|---|---|
+| Grader, only for a task without a grade | `digismith:scripture-grader` | `orchestration` |
+| Implementer, Light or Standard | `digismith:scripture-build-small` | `build-small` |
+| Implementer, Heavy | `digismith:scripture-build-hard` | `build-hard` |
+| Task reviewer, re-reviewer, final reviewer | `digismith:scripture-review` | `review` |
+| Fix after a review | `digismith:scripture-fixer` | `fixer` |
 
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
+**Set the agent type and leave out `model`.** The Agent tool's `model` takes only a family name such as `sonnet`. That name means
+the newest version, and it overrides the exact version of the agent type. Leave out `effort` too, with one exception: a Light
+task gets `effort: low`.
 
-**Architecture and design tasks**: use the most capable available model.
-The final whole-branch review is one of these — dispatch it on the most
-capable available model, not the session default.
+**When an agent type is missing,** the installed plugin is too old. Stop and tell your human partner. Do not use a general agent
+in its place: it would run on another model.
 
-**Review tasks**: choose the model with the same judgment, scaled to the
-diff's size, complexity, and risk. A small mechanical diff does not need the
-most capable model; a subtle concurrency change does. Scoped re-reviews of
-small fix diffs take a cheap-to-mid tier.
+## Limits and Switches
 
-**Fix-loop escalation (rounds 4-5)**: use a model at least one tier above
-the implementer that got stuck.
+`task-budget.md` and `model-fallback.md` hold the rules. In this skill they mean:
 
-**Always specify the model explicitly when dispatching a subagent.** An
-omitted model inherits your session's model — often the most capable and
-most expensive — which silently defeats this section.
+- **Tries.** The first build is try 1. Every fix after a failed test or a review is one more try. Light and Standard have 2 tries.
+  Heavy and every risk 2 task have 3. A proofread is not a try.
+- **Money.** Before every new dispatch for a task, run the `task-tokens` command of step 5 and read its `usd=` value. It covers all
+  steps of the task. When the value is missing or `unpriced`, say so in the ledger and go by the tries.
+- **At the first limit, stop this task.** Keep the work, append `Task <N>: paused (<limit or failure>)` to the ledger and ask your
+  human partner. Propose the next level when the tests still fail.
+- **Never switch by yourself.** Another seat, provider, model or level needs your human partner's yes, also after a failure. Save
+  the work, pause the task, and propose the smallest change first. Go on with the tasks that do not need this one.
+- **A model never reviews its own build.** If a backup would do that, stop and ask.
+- **Paid work outside the Claude seats** (`digismith:offload-implementer`) runs only when your human partner asked for it for this
+  task and said yes to its expected price. Never offload by yourself.
+- **Record every switch:** `Task <N>: fallback - <what failed> - <what the human partner chose> - <what happened>`.
 
-**Turn count beats token price.** Wall-clock and context cost scale with how
-many turns a subagent takes, and the cheapest models routinely take 2-3× the
-turns on multi-step work — costing more overall. Use a mid-tier model as the
-floor for reviewers and for implementers working from prose descriptions.
-When the task's plan text contains the complete code to write, the
-implementation is transcription plus testing: use the cheapest tier for
-that implementer. Single-file mechanical fixes also take the cheapest tier.
-
-**Task complexity signals (implementation tasks):**
-- Touches 1-2 files with a complete spec → cheap model
-- Touches multiple files with integration concerns → standard model
-- Requires design judgment or broad codebase understanding → most capable model
+In role mode send these questions to your parent. Only Jack can say yes, and your parent passes his answer on.
 
 ## The Task Loop
 
@@ -242,60 +277,6 @@ node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/
 for this task (they carry no agent id). Same key rule as the step-start block in
 Setup. A warning or non-zero exit never blocks the flow.
 
-**Mechanical-tier auto-offload:** if this task's complexity signal (see Model Selection above)
-is **mechanical**, dispatch its **first attempt** by following `digismith:offload-implementer`'s
-Steps 1 through 6 directly instead of an `Agent`-tool subagent — resolving
-`task_offload_runner`/`task_offload_provider` from the active profile exactly as its own
-explicit-ask path does, with one difference: pass `--role mechanical` to `print-config.ts` in
-its Step 1, not the `--role task` its own explicit-ask callers use. No user request is needed for
-this path; it applies automatically to every mechanical-tier task's first attempt. Task review
-proceeds unmodified once `offload-implementer`'s Step 6 hands back the status contract, exactly
-as it already does for an explicitly-requested offload today.
-
-**Fix rounds never resume the offloaded session.** If the task reviewer finds something and a
-fix round triggers, dispatch the fix to a normal Claude `Agent`-tool implementer (mechanical
-tier's own cheap-model default) — never back to `kimi-k3`. Brief the fix-round implementer with
-the open findings and a pointer to the original attempt's report file, the same way rounds 4-5's
-escalation already hands a fresh implementer the prior report to read; the only difference here
-is that this substitution happens on round 1, not round 4. This bounds `kimi-k3`'s exposure to
-its known tool-calling bug (see DGS-103) to a single
-clean attempt, and puts every correction in the reliable model's hands regardless of how many
-rounds it takes.
-
-If any of `offload-implementer`'s own prerequisites aren't met (runner not on PATH, credential
-env var unset, `print-config.ts` exits non-zero, Depot's readiness check fails), **or the
-dispatch attempt itself is refused by a live Claude Code permission-classifier block** — fall
-back to a normal Claude cheap-tier `Agent`-tool dispatch instead, the same dispatch this task
-would have gotten before this paragraph existed. A classifier refusal is recognizable by two
-things together: no events file is produced at all (the resolved runner's process never
-started), and the tool result carries an explicit harness permission-refusal notice rather than
-any real command output, exit code, or stderr text from `claude`/`opencode` — distinct from a
-genuine runner error (which always produces *some* real output) or a `Bash` tool timeout
-(already handled separately, not a failure by itself). Note the fallback in this task's ledger
-entry as a one-liner (`Task <N>: mechanical-tier offload unavailable (<reason>), dispatched to
-Claude instead`) so it's visible after the fact. Never block a task on this path being
-unavailable.
-
-**Cache a classifier refusal for the rest of this plan.** On the *first* live classifier
-refusal detected during this plan run, record it as its own ledger line — not just
-in-session/controller memory, since the ledger is this skill's own designed-for-compaction-
-survival mechanism, the same reason task-completion lines already live there:
-`Task <N>: mechanical-tier offload environment blocked (classifier refusal) — falling back to
-Claude for the rest of this plan`. Before attempting its own first dispatch, every later
-mechanical-tier task in this plan scans the ledger for that line first. If present, skip the
-offload attempt entirely and dispatch straight to a normal Claude cheap-tier `Agent`-tool
-implementer — no wasted attempt, no re-discovery. This applies plan-wide regardless of which
-runner (`claude-code` or `opencode`) triggered the original discovery or which runner a later
-task would have used — both runners have been independently confirmed blocked by the identical
-action shape (credential-fetch-then-spawn), not by anything specific to one binary. This cache
-never persists beyond this plan's own ledger: the next plan — in this session or a different
-one, with possibly-different permission settings — starts with a clean slate and gets a fair,
-fresh attempt at real offload, since the underlying block is believed to be
-session/harness-specific rather than a confirmed permanent condition.
-
-Integration and architecture tier tasks are unaffected by this paragraph — dispatch them via the
-bullet list below exactly as before.
-
 - **Task brief:** before dispatching an implementer, run this skill's
   `scripts/task-brief PLAN_FILE N` — it extracts the task's full text to a
   uniquely named file and prints the path. Compose the dispatch so the
@@ -312,6 +293,8 @@ bullet list below exactly as before.
   (brief `…/task-N-brief.md` → report `…/task-N-report.md`) and put it in
   the dispatch prompt. The implementer writes the full report there and
   returns only status, commits, a one-line test summary, and concerns.
+- **Test output file:** also give it `…/task-N-tests.txt` for the raw output of its test runs, with the commands and no
+  comments. A reviewer reads this file and never the report.
 - A dispatch prompt describes one task, not the session's history. Do not
   paste accumulated prior-task summaries ("state after Tasks 1-3") into
   later dispatches — a real session's dispatch hit 42k chars of which 99%
@@ -320,14 +303,14 @@ bullet list below exactly as before.
 - If an earlier task parked a finding in the area this task touches, carry
   a pointer to that ledger entry in the dispatch.
 - Record the implementer's agent identity from the dispatch result —
-  fix-loop rounds 1-3 resume this agent.
+  a proofread resumes this agent, and so does a fix when it built on the `fixer` model.
 - After every dispatch, append `Task <N>: dispatch <role> agent=<agentId>`
   to the ledger. `<agentId>` is the `agentId` the Agent tool result returns.
   A short note may follow the id, in parentheses, for example
   (base 47badfb); the token counter reads the id and ignores the note.
   Put a space between the id and the note.
-  `<role>` is `implementer`, `task-reviewer`, `re-review`, `fix` or
-  `final-reviewer`. The final reviewer's task id is `final`.
+  `<role>` is `implementer`, `task-reviewer`, `re-review`, `fix`,
+  `final-reviewer` or `grader`. The final reviewer's task id is `final`, the grader's is `grading`.
 - Never dispatch multiple implementation subagents in parallel (conflicts).
 
 Template: [implementer-prompt.md](implementer-prompt.md)
@@ -336,15 +319,15 @@ Template: [implementer-prompt.md](implementer-prompt.md)
 
 Implementer subagents report one of four statuses. Handle each appropriately:
 
-**DONE:** Generate the review package (`scripts/review-package PLAN_FILE BASE HEAD`, from this skill's directory — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task), then dispatch the task reviewer with the printed path. Before the review, append `Task <N>: implemented` to the ledger and sync the checklist (Plan Checklist (DGS-634)).
+**DONE:** Do the check that the grade asks for (step 3). For a task with a review: generate the review package (`scripts/review-package PLAN_FILE BASE HEAD`, from this skill's directory — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task), then dispatch the task reviewer with the printed path. Before the check, append `Task <N>: implemented` to the ledger and sync the checklist (Plan Checklist (DGS-634)).
 
-**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before review. If they're observations (e.g., "this file is getting large"), note them and proceed to review. Before the review, append `Task <N>: implemented` to the ledger and sync the checklist (Plan Checklist (DGS-634)).
+**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before the check. If they're observations (e.g., "this file is getting large"), note them and proceed to the check. Before the check, append `Task <N>: implemented` to the ledger and sync the checklist (Plan Checklist (DGS-634)).
 
 **NEEDS_CONTEXT:** The implementer needs information that wasn't provided. Provide the missing context and re-dispatch.
 
 **BLOCKED:** The implementer cannot complete the task. Assess the blocker:
 1. If it's a context problem, provide more context and re-dispatch with the same model
-2. If the task requires more reasoning, re-dispatch with a more capable model
+2. If the task requires more reasoning, pause it and propose the next level or the `backup` model to your human partner
 3. If the task is too large, break it into smaller pieces
 4. If the plan itself is wrong, escalate to the human
 
@@ -356,11 +339,20 @@ rush it into implementation.
 
 ### 3. Review the task
 
+The grade decides the check:
+
+- **Light:** read the test output file. When the covering tests pass, go to step 5.
+- **Standard:** resume the implementer once, at the same effort: "Read the brief again, then read your whole diff as if someone
+  else wrote it. Fix what is wrong or missing. Run the covering tests again and append the raw output to the test output file."
+  Append `Task <N>: proofread (<K> changes)`. When the covering tests pass, go to step 5.
+- **Heavy, and every task with risk 2:** the task review below. Never skip it. A proofread or a self-review never replaces it.
+- **Tests that fail** are the next try, when one is left: resume the implementer with the raw output. No try left: Limits and Switches.
+
+When there was no task review, the final whole-branch review is the first independent look at the task.
+
 Per-task reviews are task-scoped gates. The broad review happens once, at the
-final whole-branch review. Never skip the task review, and never accept a
-report missing either verdict — spec compliance AND task quality are both
-required. Implementer self-review never replaces the task review; both are
-needed.
+final whole-branch review. Never accept a report missing either verdict — spec
+compliance AND task quality are both required.
 
 - Hand the reviewer its diff as a file: run this skill's
   `scripts/review-package PLAN_FILE BASE HEAD` and pass the reviewer the file path
@@ -373,8 +365,9 @@ needed.
   never `HEAD~1`, which silently truncates multi-commit tasks. Never
   dispatch a task reviewer without a diff file.
 - **Reviewer inputs:** the task reviewer gets three paths — the same brief
-  file, the report file, and the review package — plus the global
-  constraints that bind the task.
+  file, the test output file, and the review package — plus the global
+  constraints that bind the task. Never give it the implementer's report, a summary of it, or the name of the
+  model that built the code. Give facts, not claims.
 - The global-constraints block you hand the reviewer is its attention
   lens. Copy the binding requirements verbatim from the plan's Global
   Constraints section or the spec: exact values, exact formats, and the
@@ -385,7 +378,7 @@ needed.
 - Do not add open-ended directives like "check all uses" or "run race tests
   if useful" without a concrete, task-specific reason
 - Do not ask a reviewer to re-run tests the implementer already ran on the
-  same code — the implementer's report carries the test evidence
+  same code — the test output file carries the evidence
 - Do not pre-judge findings for the reviewer — never instruct a reviewer to
   ignore or not flag a specific issue. If you believe a finding would be a
   false positive, let the reviewer raise it and adjudicate it in the review
@@ -422,46 +415,40 @@ Before the loop starts, two routes leave it immediately:
   Do not dismiss the finding because the plan mandates it, and do not
   dispatch a fix that contradicts the plan without asking.
 Everything else enters the loop. A fix round is one fix dispatch plus one
-scoped re-review. Five rounds maximum per task:
+scoped re-review, and it uses one try. After the build, a Heavy or risk 2 task
+has at most two fix rounds.
 
-**Rounds 1-3 — resume the original implementer.** Send it the open findings
-verbatim. Its context is intact: it knows the task, the code, and its own
-choices. If your harness cannot send another message to a live subagent,
-dispatch a fresh implementer carrying the brief path, the report-file path,
-and the findings — the report file is the persistent memory either way.
+**Who fixes.** The `fixer` role. When the implementer ran on the same model as
+the fixer, resume it and send it the open findings verbatim. Otherwise dispatch
+a fresh fixer with the brief path, the review, the failing tests and both file
+paths (report and test output). Send only what must be fixed: no style remarks
+and no extras.
 
-**Rounds 4-5 — dispatch a fresh implementer on a more capable model** (per
-Model Selection), with the brief path, the report-file path, the open
-findings, and this framing: "A prior implementer attempted this task
-[N] times; you own it now. Read the report file for what was tried." A loop
-that survives three resumes usually means the implementer cannot see its
-own problem — fresh eyes and a capability bump in one move.
-
-**Every round, either way:** the implementer fixes, re-runs the tests
-covering the amended code, appends its fix report to the same report file,
-and returns the short contract. Before re-dispatching the reviewer, confirm
-the fix report contains the covering tests, the command run, and the
-output; dispatch the re-review once all three are present. Name the
-covering test files in the fix message — a one-line fix does not need the
-whole suite. Append the `Task <N>: dispatch ...` line as in step 1.
+**Every round, either way:** the fixer fixes, re-runs the tests
+covering the amended code, appends its fix report to the same report file and
+the raw output to the same test output file, and returns the short contract.
+Before re-dispatching the reviewer, confirm the test output file contains the
+covering tests, the command run, and the output; dispatch the re-review once
+all three are present. Name the covering test files in the fix message — a
+one-line fix does not need the whole suite. Append the `Task <N>: dispatch ...` line as in step 1.
 
 **The re-review is scoped.** Run `scripts/review-package PLAN_FILE FIX_BASE HEAD`
 where FIX_BASE is the head the previous review saw, and dispatch
 [re-review-prompt.md](re-review-prompt.md) with the findings list, the
-brief, the report file, and the printed diff path. The re-reviewer verdicts
+brief, the test output file, and the printed diff path. The re-reviewer verdicts
 each finding ADDRESSED or NOT ADDRESSED and flags new breakage in the fix
 diff only. New Critical/Important breakage in the fix diff joins the open
 findings list. Out-of-scope observations go to the ledger as deferred
 minors — they never extend the loop.
 
 **After each round,** append to the ledger:
-`Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
+`Task <N>: fix round <R>/<rounds allowed> (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
 
 Never fix findings yourself in the controller session — your context stays
 clean for coordination, and controller fixes skip review.
 
-**The breaker.** When round 5's re-review still leaves findings open, stop
-dispatching. Adjudicate each open finding yourself — you hold the plan and
+**The breaker.** When a limit is reached and findings are still open, stop
+dispatching. When tests fail, pause and ask (Limits and Switches). Otherwise adjudicate each open finding yourself — you hold the plan and
 the cross-task context the reviewer lacks:
 
 - **The reviewer is wrong, or the point is contestable:** park it —
@@ -470,8 +457,8 @@ the cross-task context the reviewer lacks:
 - **Real, but nothing downstream builds on it:** park it the same way, with
   a ruling that says it's real and deferred.
 - **Real and load-bearing** — a later task builds on it, or it reveals a
-  plan defect: STOP. Append `Task <N>: BLOCKED — <reason>` and report to
-  your human partner with the finding, the plan text it collides with, and
+  plan defect: STOP. Append `Task <N>: BLOCKED — <reason>`, keep the work, and ask
+  your human partner. Propose the next level or another model. Give them the finding, the plan text it collides with, and
   the fix history. Parking a structural failure lets every dependent task
   build on it and hands the final review a problem it cannot fix either.
 
@@ -481,7 +468,7 @@ a silent discard is forbidden.
 
 ### 5. Complete the task
 
-When the review comes back clean — or every open finding is parked with a
+When the check of step 3 is clean — or every open finding is parked with a
 ruling at the cap — first run:
 
 ```bash
@@ -492,6 +479,7 @@ Append the printed `Task <N>: tokens ...` line to the ledger. Same key rule
 as the step-start block in Setup. Then append the completion line in the
 same message as your other bookkeeping:
 
+- `Task <N>: complete (commits <base7>..<head7>, tests pass)` for a task without a review
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a
   tripped breaker
@@ -528,7 +516,7 @@ sync recomputes the whole checklist from the ledger, never from memory:
 dg clickup checklist sync --task <Key> --plan PLAN_FILE --ledger <workspace>/progress.md --yes
 ```
 
-The ledger lines it reads: `Task <N>: implemented` (Implement), `Task <N>: reviewed (clean)` or
+A task without a review needs no `reviewed` line: its `complete` line ticks Review too. The ledger lines it reads: `Task <N>: implemented` (Implement), `Task <N>: reviewed (clean)` or
 `Task <N>: reviewed (<K> findings)` (Review), `Task <N>: complete` (Fix; "Fix (none needed)" when the task had no fix round),
 `Task final: reviewed (clean)` or `Task final: reviewed (<K> findings)` (Whole-branch review), `Task final: complete`
 (Whole-branch fixes; "(none needed)" when no fix wave ran). A task item ticks when its three children are ticked. Sync after each
@@ -546,14 +534,15 @@ In role mode a Builder never starts a review and never runs one (DGS-529). A
 conductor or a Maestro starts every review. This section replaces three steps:
 "Review the task" in the Task Loop (step 3), the re-review dispatch in the
 fix loop (step 4), and the final reviewer dispatch in "Final Review". Everything
-else stays: the implementer, the fix rounds (up to five), the breaker, the
-ledger and the deferred-minor lines.
+else stays: the grading, the implementer, the proofread, the tries, the breaker,
+the ledger and the deferred-minor lines.
 
-**After each task**, instead of dispatching a task reviewer:
+**After each Heavy or risk 2 task**, instead of dispatching a task reviewer (a Light or Standard task needs no STOP: do its check of
+step 3 and go on):
 
 1. Run `scripts/review-package PLAN_FILE BASE HEAD` as step 3 says (the
    attribution check runs inside it), then
-   `dg reviewer pack --type task --ticket <KEY> --task <N> --workspace <workspace> --plan PLAN_FILE --base BASE --head HEAD --diff <review package path> --brief <brief path> --report <report path> --standards <each standards file the brief names>`.
+   `dg reviewer pack --type task --ticket <KEY> --task <N> --workspace <workspace> --plan PLAN_FILE --base BASE --head HEAD --diff <review package path> --brief <brief path> --report <test output path> --standards <each standards file the brief names>`.
    It prints `pack: <folder>` and `model: <id>`. The model is the role's, not yours.
    Pass `--base`, `--head` and `--fix-base` as commit hashes of 7 to 40 hex
    characters, for example `--head $(git rev-parse --short HEAD)`. Never use a ref
@@ -569,7 +558,7 @@ ledger and the deferred-minor lines.
    `Needs fixes`, run the fix loop of step 4 with the findings as written
    (verify ⚠️ items yourself, as that step says). For each fix round, build
    the scoped re-review package, run
-   `dg reviewer pack --type task --ticket <KEY> --task <N> --round <R+1> --workspace <workspace> --base BASE --head HEAD --diff <scoped review package path> --brief <brief path> --report <report path> --fix-base <previous head> --findings-in <workspace>/findings-task-<N>-r<R>.md --standards <each standards file the brief names>`
+   `dg reviewer pack --type task --ticket <KEY> --task <N> --round <R+1> --workspace <workspace> --base BASE --head HEAD --diff <scoped review package path> --brief <brief path> --report <test output path> --fix-base <previous head> --findings-in <workspace>/findings-task-<N>-r<R>.md --standards <each standards file the brief names>`
    and report `STOP: task-review-ready <pack folder>` again. Never dispatch the re-reviewer.
 5. When your parent says "task <N> review clean", complete the task as step 5 says.
 
@@ -588,9 +577,9 @@ Where the re-review files come from: `--findings-in` is the open findings file,
 `<workspace>/findings-<type>-<id>-r<R>.md`, a file you write that lists the
 open findings, one per line, each with its id (for example `F1`). `dg reviewer
 pack` only checks that the file exists and copies it into the pack for the
-re-reviewer; it does not parse it. For a task re-review `--report` is the
-implementer's fix report. For the ticket re-review `--report` is
-`<workspace>/final-fix-report.md`, the report of the one fix subagent.
+re-reviewer; it does not parse it. `--report` always takes raw test output, never the builder's own
+report: for a task the test output file, for the ticket re-review
+`<workspace>/final-fix-report.md`, where the one fix subagent writes only its test commands and their raw output.
 
 **Verdict lines.** When a finding is decided, append one ledger line for it:
 `Review task <N> r<R>: F<n> -> fixed (<commit>)`, `... -> parked (<ruling>)` or
@@ -657,7 +646,7 @@ The final whole-branch review gets a package too: run
 branch started from, e.g. `git merge-base main HEAD`) and include the
 printed path in the final review dispatch, so the final reviewer reads
 one file instead of re-deriving the branch diff with git commands. Dispatch
-on the most capable available model (see Model Selection), using
+with the agent type `digismith:scripture-review` (see Model Selection), using
 superpowers:requesting-code-review's
 [code-reviewer.md](../requesting-code-review/code-reviewer.md). Point it at
 the ledger's deferred-minor and parked lines so it can triage which must be
@@ -668,7 +657,7 @@ When the final review returns its verdict, append `Task final: reviewed (clean)`
 sync the checklist (Plan Checklist (DGS-634)). Role mode: append the line when your parent's verdict arrives.
 
 If the final whole-branch review returns findings, dispatch ONE fix subagent
-with the complete findings list — not one fixer per finding.
+(the `fixer` role) with the complete findings list — not one fixer per finding.
 Per-finding fixers each rebuild context and re-run suites; a real
 session's final-review fix wave cost more than all its tasks combined.
 Then run exactly one scoped re-review of the fix wave
@@ -738,8 +727,10 @@ Use digismith:finishing-a-development-branch.
 | "One more round will converge" | Past the cap, rounds don't converge — the failure is structural. Adjudicate and route. |
 | "The reviewer will just find something new anyway" | Scoped re-reviews verify fixes; they cannot wander. New findings on untouched code go to the ledger, not the loop. |
 | "This finding is obviously wrong, I'll drop it" | You adjudicate only at the cap, and every ruling is a ledger entry. Silent discards are forbidden. |
+| "This task is simple, no need to grade it" | The grade sets the model, the check and the budget. The plan already has it. A missing grade costs one grader call. |
+| "The model failed, a stronger one will do it" | A switch is your human partner's choice. Save, pause, propose. |
 | "The fix was small, skip the re-review" | Unreviewed fixes are how regressions land. Every round ends with a scoped re-review. |
-| "Reviews slow the loop down" | The loop without reviews is just unverified churn. Reviews are the loop's brakes and steering. |
+| "This task looks fine, skip its check" | The grade decides the check, not your impression. Risk 2 always gets a review. |
 | "Ledger bookkeeping is overhead" | The ledger is what survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
 
 ## Example Workflow
@@ -751,10 +742,11 @@ You: I'm using Subagent-Driven Development to execute this plan.
 [Read plan file once: docs/superpowers/plans/feature-plan.md]
 [Resolve workspace: scripts/sdd-workspace docs/superpowers/plans/feature-plan.md — no ledger inside, fresh start]
 [Create todos for all tasks]
+[Copy the plan's Task Grades to the ledger: Task 1 total=2 level=Light, Task 2 total=7 level=Heavy]
 
 Task 1: Hook installation script
 
-[Run task-brief for Task 1; dispatch implementer with brief + report paths + context]
+[Run task-brief for Task 1; dispatch a build-small implementer at low effort with brief + report paths + context]
 
 Implementer: "Before I begin - should the hook be installed at user or system level?"
 
@@ -766,15 +758,13 @@ Implementer: [Later]
   - Self-review: Found I missed --force flag, added it
   - Committed
 
-[Run review-package PLAN_FILE BASE HEAD; dispatch task reviewer with the printed path]
-Task reviewer: Spec ✅ - all requirements met, nothing extra.
-  Strengths: Good test coverage, clean. Issues: None. Task quality: Approved.
+[Light: read task-1-tests.txt, the covering tests pass, no review]
 
-[Ledger: Task 1: complete (commits a1b2c3d..d4e5f6a, review clean)]
+[Ledger: Task 1: complete (commits a1b2c3d..d4e5f6a, tests pass)]
 
 Task 2: Recovery modes
 
-[Run task-brief for Task 2; dispatch implementer with brief + report paths + context]
+[Run task-brief for Task 2; dispatch a build-hard implementer with brief + report paths + context]
 
 Implementer: [No questions]
   - Added verify/repair modes
@@ -786,7 +776,7 @@ Task reviewer: Spec ❌:
   - Missing: Progress reporting (spec says "report every 100 items")
   Issues (Important): Magic number (100)
 
-[Fix round 1: resume the implementer with both findings]
+[Fix round 1, try 2 of 3: the builder ran on the fixer model, so resume it with both findings]
 Implementer: Added progress reporting, extracted PROGRESS_INTERVAL constant.
   Re-ran test/recovery.test.js — 10/10 passing. Fix report appended.
 
@@ -795,13 +785,13 @@ Re-reviewer: Missing progress reporting — ADDRESSED (src/recovery.js:41).
   Magic number — ADDRESSED (src/recovery.js:7). New breakage: none.
   Verdict: all findings addressed.
 
-[Ledger: Task 2: fix round 1/5 (2 addressed, 0 open; commits d4e5f6a..b7c8d9e)]
+[Ledger: Task 2: fix round 1/2 (2 addressed, 0 open; commits d4e5f6a..b7c8d9e)]
 [Ledger: Task 2: complete (commits d4e5f6a..b7c8d9e, review clean)]
 
 ...
 
 [After all tasks]
-[Run review-package PLAN_FILE MERGE_BASE HEAD; dispatch final code-reviewer, most capable model]
+[Run review-package PLAN_FILE MERGE_BASE HEAD; dispatch final code-reviewer on the review model]
 Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
 [Delete this plan's workspace — the record now lives in git]

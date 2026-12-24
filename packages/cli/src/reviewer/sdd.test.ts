@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { selectScriptureStage } from "../../../../scripts/scripture-matrix.ts";
 import { parseVerdictEntries } from "./verdicts.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
@@ -18,6 +19,59 @@ describe("SDD keeps the old path (hand mode)", () => {
     "`final-reviewer`",
   ];
   for (const a of anchors) it(`still contains: ${a}`, () => expect(sdd).toContain(a));
+});
+
+describe("SDD follows the Scripture pages (DGS-811)", () => {
+  it("grades during refinement, and the build reads the grade", () => {
+    const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
+    const plans = read("skills/writing-plans/SKILL.md");
+    expect(plans.indexOf("\n## Task Grades")).toBeGreaterThan(plans.indexOf("\n## Self-Review"));
+    expect(plans.indexOf("\n## Task Grades")).toBeLessThan(plans.indexOf("\n## Execution Handoff"));
+    expect(plans).toContain("**Put the section before Task 1,**");
+    expect(plans).toContain("`digismith:scripture-grader`");
+    expect(read("skills/refiner/SKILL.md")).toContain("(Task Grades)");
+    expect(sdd).toContain("copy the lines of the plan's `## Task Grades` section to the ledger");
+    expect(sdd).toContain("**When a task has no grade**");
+    const line = /^Task \d+: grade size=(\d) clarity=(\d) logic=(\d) risk=(\d) checking=(\d) total=(\d+) level=(\w+)$/gm;
+    const examples = [...plans.matchAll(line)];
+    expect(examples).toHaveLength(2);
+    for (const [, a, b, c, d, e, total, level] of examples) {
+      const sum = [a, b, c, d, e].reduce((n, x) => n + Number(x), 0);
+      expect(Number(total)).toBe(sum);
+      expect(level).toBe(sum <= 2 ? "Light" : sum <= 6 ? "Standard" : "Heavy");
+    }
+  });
+  it("reads the grades first and takes the models from the matrix", () => {
+    expect(sdd.indexOf("## Read the Grade of Every Task")).toBeGreaterThan(-1);
+    expect(sdd.indexOf("## Read the Grade of Every Task")).toBeLessThan(sdd.indexOf("## The Task Loop"));
+    expect(sdd).toContain("standards/global/scripture-matrix.json");
+    for (const stage of ["build-small", "build-hard", "review", "fixer", "orchestration"]) expect(sdd).toContain(`\`${stage}\``);
+  });
+  it("has an agent type per role with the exact model and effort of the matrix", () => {
+    const roles = { grader: "orchestration", "build-small": "build-small", "build-hard": "build-hard", review: "review", fixer: "fixer" };
+    for (const [role, stage] of Object.entries(roles)) {
+      const { model, effort } = selectScriptureStage(stage);
+      const agent = fs.readFileSync(path.join(ROOT, `agents/scripture-${role}.md`), "utf8");
+      expect(agent).toMatch(new RegExp(`^name: scripture-${role}$`, "m"));
+      expect(agent).toMatch(new RegExp(`^model: ${model}$`, "m"));
+      expect(agent).toMatch(new RegExp(`^effort: ${effort}$`, "m"));
+      expect(sdd).toContain(`\`digismith:scripture-${role}\``);
+    }
+  });
+  it("never offloads or switches a model by itself", () => {
+    expect(sdd).toContain("**Never switch by yourself.**");
+    expect(sdd).toContain("Never offload by yourself.");
+    expect(sdd).not.toMatch(/auto-offload|more capable model|most capable/i);
+  });
+  it("gives a reviewer raw test output, never the builder's report", () => {
+    expect(sdd).toContain("Give facts, not claims.");
+    for (const f of ["task-reviewer-prompt.md", "re-review-prompt.md"]) {
+      const prompt = fs.readFileSync(path.join(ROOT, "skills/subagent-driven-development", f), "utf8");
+      expect(prompt).toContain("[TEST_OUTPUT_FILE]");
+      expect(prompt).not.toContain("[REPORT_FILE]");
+    }
+    for (const l of sdd.split("\n").filter((x) => x.includes("dg reviewer pack --type task"))) expect(l).toContain("--report <test output path>");
+  });
 });
 
 describe("SDD has the role-mode path (new)", () => {

@@ -66,7 +66,7 @@ describe("dg reviewer", () => {
       "--brief", w("brief.md"), "--report", w("rep.md"),
     ]);
     expect(logs[0]).toBe(`pack: ${path.join(ws, "wk", "reviews", "task-3-r1")}`);
-    expect(logs[1]).toBe("model: claude-sonnet-5-5");
+    expect(logs[1]).toBe("model: claude-opus-5-6");
     const m = fs.readFileSync(path.join(ws, "wk", "reviews", "task-3-r1", "pack.md"), "utf8");
     expect(m).toMatch(/^ticket: DGS-566$/m);
   });

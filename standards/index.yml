@@ -28,6 +28,18 @@ global:
   surgical-changes:
     description: Touch only what the request requires; don't refactor or clean up adjacent code
 
+scripture:
+  model-fallback:
+    description: What to do when a model, coding tool, seat or coordinator fails mid-task, and what to ask Jack before any switch
+  model-scoreboard:
+    description: Cost for each solved task as the main number, how a real task becomes a Laboratory challenge, and when a new model may enter the Scripture matrix
+  role-context:
+    description: What the grader, builder, proofreader, reviewer, fixer and judge get in their prompt, and what they must not see
+  task-budget:
+    description: Limit in money and tries for each task level, and the stop rule
+  task-grading:
+    description: Grade each task on five traits during refinement, to choose its level, models and steps
+
 shopify:
   custom-element-components:
     description: Custom element base-class pattern for interactive theme components

@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { findTranscript } from "./attribution.ts";
-import { countTicket, renderTable, resolveSnapshotPath } from "./count.ts";
+import { collectRecords, countTicket, renderTable, resolveSnapshotPath } from "./count.ts";
 import { parseTaskAgents } from "./ledger.ts";
 import { createDepotRegistry, isTaskId } from "./registry.ts";
+import { taskUsage } from "./stamp.ts";
 import { STEPS, type Role, type Snapshot, type Step } from "./types.ts";
 
 const ROLES: readonly Role[] = ["worker", "maestro", "reviewer", "other"];
@@ -149,16 +150,10 @@ function main(argv: string[]): void {
       const ticket = need(flags, "ticket");
       const task = need(flags, "task");
       need(flags, "ledger");
-      const snapshot = countTicket({ ticket, registry, taskAgents: readLedger(flags) });
-      const t = { input: 0, output: 0, cache_read: 0, cache_write_5m: 0, cache_write_1h: 0 };
-      for (const c of Object.values(snapshot.tasks[task] ?? {})) {
-        t.input += c.input;
-        t.output += c.output;
-        t.cache_read += c.cache_read;
-        t.cache_write_5m += c.cache_write_5m;
-        t.cache_write_1h += c.cache_write_1h;
-      }
-      console.log(`Task ${task}: tokens in=${t.input} out=${t.output} cr=${t.cache_read} cw5=${t.cache_write_5m} cw1=${t.cache_write_1h}`);
+      const data = collectRecords({ ticket, registry });
+      const { counts: t, cost_usd } = taskUsage(data.records, data.entries, readLedger(flags), task, data.ticketSessions).total;
+      const usd = cost_usd === null ? "unpriced" : cost_usd.toFixed(4);
+      console.log(`Task ${task}: tokens in=${t.input} out=${t.output} cr=${t.cache_read} cw5=${t.cache_write_5m} cw1=${t.cache_write_1h} usd=${usd}`);
       return;
     }
     default:

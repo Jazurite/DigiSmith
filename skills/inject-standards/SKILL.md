@@ -132,7 +132,10 @@ Which scenario?
 
 ### Step 3: Detect Shopify-Repo Layers (Scenario 4 auto-include gate)
 
-`standards/` has three folders on two independent axes: *scope* (`global/`
+**`scripture/` is for the coordinator only.** Read it before you grade or dispatch a task. Never put it in a
+subagent's prompt (Scenario 4), with or without a profile: `scripture/role-context.md` says what each role may see.
+
+The other folders in `standards/` sit on two independent axes: *scope* (`global/`
 = universal, `shopify/` + `team/` = Emma-specific) and *kind* (`shopify/`
 = technical/code patterns, `team/` = process conventions with no code
 aspect). This detection check applies to both Emma-specific folders

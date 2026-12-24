@@ -10,10 +10,9 @@ code quality.
 more, nothing less) and is well-built (clean, tested, maintainable)
 
 ```
-Subagent (general-purpose):
+Subagent (digismith:scripture-review):
   description: "Review Task N (spec + quality)"
-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
-         model silently inherits the session's most expensive one]
+  (no model: the agent type sets it, see SKILL.md Model Selection)
   prompt: |
     You are reviewing one task's implementation: first whether it matches its
     requirements, then whether it is well-built. This is a task-scoped gate,
@@ -27,9 +26,9 @@ Subagent (general-purpose):
     Global constraints from the spec/design that bind this task:
     [GLOBAL_CONSTRAINTS]
 
-    ## What the Implementer Claims They Built
+    ## Test Output
 
-    Read the implementer's report: [REPORT_FILE]
+    Read the raw output of the implementer's test runs: [TEST_OUTPUT_FILE]
 
     ## Diff Under Review
 
@@ -54,27 +53,27 @@ Subagent (general-purpose):
     Your review is read-only on this checkout. Do not mutate the working
     tree, the index, HEAD, or branch state in any way.
 
-    ## Do Not Trust the Report
+    ## Judge the Code, Not the Claims
 
-    Treat the implementer's report as unverified claims about the code. It
-    may be incomplete, inaccurate, or optimistic. Verify the claims against
-    the diff. Design rationales in the report are claims too: "left it per
+    You do not get the implementer's own report. Commit messages and code
+    comments are claims, not facts: verify them against the diff. Design
+    rationales are claims too: "left it per
     YAGNI," "kept it simple deliberately," or any other justification is the
     implementer grading their own work. Judge the code on its merits — a
     stated rationale never downgrades a finding's severity.
 
     ## Tests
 
-    The implementer already ran the tests and reported results with TDD
-    evidence for exactly this code. Do not re-run the suite to confirm their
-    report. Run a test only when reading the code raises a specific doubt
+    The implementer already ran the tests for exactly this code, and the
+    test output file holds the raw results. Do not re-run the suite to
+    confirm them. Run a test only when reading the code raises a specific doubt
     that no existing run answers — and then a focused test, never a
     package-wide suite, race detector run, or repeated/high-count loop. If
     heavy validation seems warranted, recommend it in your report instead of
     running it. If you cannot run commands in this environment, name the
     test you would run.
 
-    Warnings or other noise in the implementer's reported test output are
+    Warnings or other noise in the test output are
     findings — test output should be pristine.
 
     This project forbids AI/assistant attribution anywhere in commit messages or PR
@@ -195,15 +194,14 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
-- `[MODEL]` — REQUIRED: reviewer model per SKILL.md Model Selection
 - `[BRIEF_FILE]` — REQUIRED: the task brief file (`scripts/task-brief PLAN N`
   prints the path; same file the implementer worked from)
 - `[GLOBAL_CONSTRAINTS]` — the binding requirements copied verbatim from
   the plan's Global Constraints section or the spec: exact values, formats,
   and stated relationships between components (not process rules — those
   are already in this template)
-- `[REPORT_FILE]` — REQUIRED: the file the implementer wrote its detailed
-  report to
+- `[TEST_OUTPUT_FILE]` — REQUIRED: the raw test output (`task-N-tests.txt`; in
+  role mode the `report` file of the pack). Never the implementer's report
 - `[BASE_SHA]` — commit before this task
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — REQUIRED: the path the controller wrote the review

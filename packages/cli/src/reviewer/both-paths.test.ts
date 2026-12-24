@@ -68,7 +68,7 @@ describe("the new path (role mode)", () => {
       diff, plan: path.join(repo, "plan.md"), brief: path.join(repo, "brief.md"),
       report: path.join(repo, "impl-report.md"), standards: [],
     });
-    expect(model).toBe("claude-sonnet-5-5");
+    expect(model).toBe("claude-opus-5-6");
     expect(fs.readFileSync(path.join(dir, "pack.md"), "utf8")).toMatch(/^ticket: DGS-566$/m);
 
     // what the Reviewer worker writes

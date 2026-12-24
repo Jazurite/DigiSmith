@@ -3,10 +3,9 @@
 Use this template when dispatching an implementer subagent.
 
 ```
-Subagent (general-purpose):
+Subagent (digismith:scripture-build-small or digismith:scripture-build-hard, by the grade):
   description: "Implement Task N: [task name]"
-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
-         model silently inherits the session's most expensive one]
+  (no model: the agent type sets it, see SKILL.md Model Selection)
   prompt: |
     You are implementing Task N: [task name]
 
@@ -74,7 +73,7 @@ Subagent (general-purpose):
 
     **How to escalate:** Report back with status BLOCKED or NEEDS_CONTEXT. Describe
     specifically what you're stuck on, what you've tried, and what kind of help you need.
-    The controller can provide more context, re-dispatch with a more capable model,
+    The controller can provide more context, ask for a stronger model,
     or break the task into smaller pieces.
 
     ## Before Reporting Back: Self-Review
@@ -108,10 +107,16 @@ Subagent (general-purpose):
 
     If the task review finds issues, you will be resumed with the findings.
     Fix them, re-run the tests that cover the amended code, and append a fix
-    report to your report file: what you changed, the covering tests you
-    ran, the command, and the output. Reviewers will not re-run tests for
-    you — your report is the test evidence. Then reply with the same short
+    report to your report file: what you changed and the covering tests you
+    ran. Append the raw output to [TEST_OUTPUT_FILE]. Reviewers will not re-run
+    tests for you — that file is the test evidence. Then reply with the same short
     status contract as your first report.
+
+    ## Test Output
+
+    Write the raw output of your test runs to [TEST_OUTPUT_FILE]: each command, then its full output. When the task
+    asks for TDD, include the failing run before the code and the passing run after it. Add no comments: a reviewer
+    reads this file and does not see your report.
 
     ## Report Format
 

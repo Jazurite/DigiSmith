@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { buildPack, type PackInput } from "./pack.ts";
-import { OPUS, SONNET } from "./types.ts";
+import { REVIEW_MODEL } from "./types.ts";
 
 let ws: string;
 const w = (name: string, text = "x\n") => {
@@ -13,7 +13,6 @@ const w = (name: string, text = "x\n") => {
   return p;
 };
 const smallDiff = "# Review package: a1b2c3d..e4f5a6b\n\ndiff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n";
-const bigDiff = `# Review package: a1b2c3d..e4f5a6b\n\ndiff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n${"+line\n".repeat(801)}`;
 
 const taskInput = (over: Partial<PackInput> = {}): PackInput => ({
   type: "task", id: "7", round: 1, ticket: "DGS-566", workspace: path.join(ws, "wk"), base: "a1b2c3d", head: "e4f5a6b",
@@ -41,13 +40,13 @@ describe("buildPack, task round 1", () => {
   it("writes the folder and a manifest with the model, primitive and files", () => {
     const { dir, model } = buildPack(taskInput());
     expect(dir).toBe(path.join(ws, "wk", "reviews", "task-7-r1"));
-    expect(model).toBe(SONNET);
+    expect(model).toBe(REVIEW_MODEL);
     const m = manifest(dir);
     expect(m).toContain("# Review pack: task 7 round 1");
     expect(m).toMatch(/^type: task$/m);
     expect(m).toMatch(/^ticket: DGS-566$/m);
     expect(m.indexOf("ticket: DGS-566")).toBeLessThan(m.indexOf("type: task"));
-    expect(m).toMatch(/^model: claude-sonnet-5-5$/m);
+    expect(m).toMatch(/^model: claude-opus-5-6$/m);
     expect(m).toMatch(/^primitive: task-reviewer-prompt\.md$/m);
     expect(m).toMatch(/^base: a1b2c3d$/m);
     expect(m).toContain(`report_out: ${path.join(dir, "report.md")}`);
@@ -55,9 +54,6 @@ describe("buildPack, task round 1", () => {
     expect(m).toMatch(/^- report: \//m);
     expect(m).toContain("commit-style.md");
     expect(fs.existsSync(path.join(dir, "carry-over.md"))).toBe(false);
-  });
-  it("escalates the model for a big diff", () => {
-    expect(buildPack(taskInput({ diff: w("big.diff", bigDiff) })).model).toBe(OPUS);
   });
   it("requires the brief and the implementer's report", () => {
     expect(() => buildPack(taskInput({ brief: undefined }))).toThrow(/brief: required/);
@@ -68,7 +64,7 @@ describe("buildPack, task round 1", () => {
 describe("buildPack, ticket round 1", () => {
   it("lists ticket, spec, plan and a carry-over file with only deferred and parked lines", () => {
     const { dir, model } = buildPack(ticketInput());
-    expect(model).toBe(OPUS);
+    expect(model).toBe(REVIEW_MODEL);
     const m = manifest(dir);
     expect(m).toMatch(/^primitive: code-reviewer\.md$/m);
     expect(m).toMatch(/^- ticket: \//m);

@@ -225,6 +225,27 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
+## Task Grades
+
+Do this before you commit the plan. The build reads the grades from the plan and does not grade again.
+
+Dispatch ONE fresh grader (agent type `digismith:scripture-grader`, no `model`) for the whole plan. Give it the plan path,
+`<digismith-root>/standards/scripture/task-grading.md` (`<digismith-root>` is two levels up from this skill's base directory), and a
+list of the test files. Give it no model names and no prices. It returns five scores for each task. Add them up yourself, then write
+one line per task in this section of the plan:
+
+```markdown
+## Task Grades
+
+Task 1: grade size=0 clarity=0 logic=1 risk=0 checking=0 total=1 level=Light
+Task 2: grade size=1 clarity=1 logic=2 risk=1 checking=1 total=6 level=Standard
+```
+
+- **Put the section before Task 1,** after Global Constraints. After the last task it would become part of that task's brief.
+- **After a revision,** grade only the tasks that are new or changed.
+- **When the agent type is missing,** the installed plugin is too old. Leave the section out and tell your human partner. Do not
+  use a general agent in its place.
+
 Before the handoff below runs, mark the end of this step:
 
 ```bash

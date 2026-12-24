@@ -263,8 +263,8 @@ the plan file, the ledger, and `git` alone:
   3. this fixed closing sentence — **for an SDD ledger:** *"Followed the full Superpowers
      process: brainstorming → spec → writing-plans →
      `digismith:subagent-driven-development` (`<N>` tasks, each
-     dispatched to a fresh implementer subagent and independently
-     reviewed) → a final whole-branch review"* — where `<N>` is the number
+     dispatched to a fresh implementer subagent and checked by its
+     grade) → a final whole-branch review"* — where `<N>` is the number
      of `### Task N:` headings in the plan. Append
      *", plus `<R>` fix round(s) before merge"* if any task line or the
      final review itself recorded a fix round (`<R>` = total fix rounds
@@ -295,12 +295,15 @@ the plan file, the ledger, and `git` alone:
 - **Task title** — the plan's `### Task N: ...` heading.
 - **Review verdict** — scan **all** `Task <N>: ...` lines for that same
   task number, not just the completion line:
-  - If any `Task <N>: fix round <R>/5 (...)` lines exist for that task,
+  - If any `Task <N>: fix round <R>/<max> (...)` lines exist for that task,
     the verdict is **"Approved after `<R>` fix round(s)"**, where `<R>` is
     the highest round number found — even if the completion line also
     says "review clean". A completion line's "review clean" describes the
     *last* review pass, not the task's whole history.
-  - Only when zero fix-round lines exist for that task number is a bare
+  - A task whose completion line says "tests pass" had no review of its
+    own: the verdict is **"Tests pass, no task review (<level>)"**, with the
+    level from its `Task <N>: grade ...` line.
+  - Only when zero fix-round lines exist for a reviewed task is a bare
     **"Approved, clean"** correct.
   - Add any `Task <N>: parked — ...` items to the verdict cell too (e.g.
     "Approved after 2 fix rounds, 1 parked").

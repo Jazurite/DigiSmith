@@ -141,9 +141,9 @@ describe("entry.ts", () => {
     writeFileSync(ledger, "Task 3: dispatch implementer agent=a111\nTask 4: complete\n");
     const r = run(["task-tokens", "--ticket", "T-1", "--task", "3", "--ledger", ledger], f);
     expect(r.status).toBe(0);
-    expect(r.stdout.trim()).toBe("Task 3: tokens in=2 out=7 cr=100 cw5=10 cw1=20");
+    expect(r.stdout.trim()).toBe("Task 3: tokens in=2 out=7 cr=100 cw5=10 cw1=20 usd=0.0004");
     const none = run(["task-tokens", "--ticket", "T-1", "--task", "4", "--ledger", ledger], f);
-    expect(none.stdout.trim()).toBe("Task 4: tokens in=0 out=0 cr=0 cw5=0 cw1=0");
+    expect(none.stdout.trim()).toBe("Task 4: tokens in=0 out=0 cr=0 cw5=0 cw1=0 usd=0.0000");
   });
 
   describe("snapshot --write and the tasks section", () => {
@@ -207,7 +207,7 @@ describe("entry.ts", () => {
       const f = setup();
       const r = run(["task-tokens", "--ticket", "T-1", "--task", "3", "--ledger", missing()], f);
       expect(r.status).toBe(0);
-      expect(r.stdout.trim()).toBe("Task 3: tokens in=0 out=0 cr=0 cw5=0 cw1=0");
+      expect(r.stdout.trim()).toBe("Task 3: tokens in=0 out=0 cr=0 cw5=0 cw1=0 usd=0.0000");
       expect(r.stderr).toContain("ledger");
     });
 

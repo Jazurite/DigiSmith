@@ -16,10 +16,12 @@ The Reviewer judges. The Builder fixes. The Reviewer re-checks. The Reviewer nev
 
 ## The two types
 
+A `task` review happens only for a Heavy task or a task with risk 2 (`standards/scripture/task-grading.md`). Every ticket gets a `ticket` review. The `report` file of a pack holds raw test output, never the Builder's own report.
+
 | Type | Judges | Primitive | Started by | Model |
 |---|---|---|---|---|
-| `task` | One task's diff against the task text | `task-reviewer-prompt.md`; re-review: `re-review-prompt.md` | A conductor or Maestro, after `STOP: task-review-ready` | Sonnet 5.5 |
-| `ticket` | The whole ticket against its spec and plan | `code-reviewer.md`; re-review: `re-review-prompt.md` | A conductor or Maestro, after `STOP: ticket-review-ready` | Opus 5.5 |
+| `task` | One task's diff against the task text | `task-reviewer-prompt.md`; re-review: `re-review-prompt.md` | A conductor or Maestro, after `STOP: task-review-ready` | Opus 5.6 |
+| `ticket` | The whole ticket against its spec and plan | `code-reviewer.md`; re-review: `re-review-prompt.md` | A conductor or Maestro, after `STOP: ticket-review-ready` | Opus 5.6 |
 
 The primitives live in `skills/subagent-driven-development/` and `skills/requesting-code-review/`. They stay the source of truth for severity, what to check, the fix loop and the report format. This card does not copy them.
 
@@ -27,8 +29,7 @@ The primitives live in `skills/subagent-driven-development/` and `skills/request
 
 `dg reviewer pack` applies the policy and writes `model:` into `pack.md`. The conductor and the Builder do not pick the model. Pass on what `pack.md` says.
 
-- `task`: `claude-sonnet-5-5`. A diff above 800 changed lines gets `claude-opus-5-5`.
-- `ticket`: `claude-opus-5-5`.
+- `task` and `ticket`: `claude-opus-5-6`, the `review` stage of `standards/global/scripture-matrix.json`. The model that built the code never reviews it.
 
 ## Seat
 
@@ -41,7 +42,7 @@ The conductor picks the seat with the Workbox runbook's rule, inside Jack's seat
 2. The conductor starts the Reviewer worker (Workbox runbook, "Start of a ticket", S0 to S6) from `skills/reviewer/brief.md`, with the model from `pack.md`. A `ticket` Reviewer is one worker per review. A `task` Reviewer is one worker per ticket: for each new pack the conductor sends `/clear`, then `/model <model>` if it differs, then `Read <pack>/pack.md and follow the Reviewer card.`
 3. The Reviewer reads `pack.md`, follows the primitive it names, and writes `<pack>/report.md`. The report ends with the findings block (one fenced block, info string `json findings`). The Reviewer ends with one pane line: `done: <pack> verdict: <...>`.
 4. The conductor relays the result to the Builder. For `task` it relays without filtering. For `ticket` it verifies each finding first (`digismith:receiving-code-review`); a finding it cannot verify goes to the Maestro.
-5. The fix loop is the primitive's: up to five rounds for `task`; one fix wave and one scoped re-review for `ticket`. The Builder fixes. The Reviewer re-checks against a new pack.
+5. The fix loop is the primitive's: at most two rounds for `task`, inside the task's budget; one fix wave and one scoped re-review for `ticket`. The Builder fixes. The Reviewer re-checks against a new pack.
 6. The human partner decides what blocks and what is parked: the Builder's SDD controller for `task`, the Maestro for `ticket`. The Maestro sends taste questions to Jack. The Reviewer cannot clear its own finding.
 
 A Critical or Important finding, a confirmed ⚠️ item or a spec ❌ blocks (the next task for `task`, the merge for `ticket`). Minor findings are deferred in the ledger and never block.

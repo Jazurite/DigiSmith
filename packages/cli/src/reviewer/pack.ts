@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { REVIEWER_TYPES, countChangedLines, modelFor, type ReviewerType } from "./types.ts";
+import { REVIEW_MODEL, REVIEWER_TYPES, type ReviewerType } from "./types.ts";
 
 export type PackInput = {
   type: ReviewerType;
@@ -90,7 +90,7 @@ export function buildPack(input: PackInput): { dir: string; model: string } {
     files.push(["carry-over", carryFile]);
   }
 
-  const model = modelFor(input.type, countChangedLines(diffText));
+  const model = REVIEW_MODEL;
   const label = input.type === "task" ? `task ${input.id}` : "ticket";
   const manifest = [
     `# Review pack: ${label} round ${input.round}`,

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REVIEWER_TYPES, SONNET, OPUS, TASK_ESCALATE_LINES } from "./types.ts";
+import { REVIEWER_TYPES, REVIEW_MODEL } from "./types.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const card = fs.readFileSync(path.join(ROOT, "skills/reviewer/SKILL.md"), "utf8");
@@ -18,9 +18,7 @@ describe("skills/reviewer/SKILL.md", () => {
     for (const t of REVIEWER_TYPES) expect(card).toMatch(new RegExp(`^\\| \`${t}\` \\|`, "m"));
   });
   it("states the model policy with the constants", () => {
-    expect(card).toContain(SONNET);
-    expect(card).toContain(OPUS);
-    expect(card).toContain(String(TASK_ESCALATE_LINES));
+    expect(card).toContain(REVIEW_MODEL);
     expect(card).toMatch(/never pick(s)? the model|do not pick the model/i);
   });
   it("names each primitive file that exists on disk", () => {
