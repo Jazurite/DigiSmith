@@ -440,7 +440,7 @@ describe("loadVoiceDigest", () => {
   });
 });
 
-describe("factory card (DGS-808)", () => {
+describe("Scripture card (DGS-808)", () => {
   it("is shown only to a Maestro session", async () => {
     const { isMaestroSession } = await import("./session-init.ts");
     expect(isMaestroSession({})).toBe(true);
@@ -449,8 +449,11 @@ describe("factory card (DGS-808)", () => {
   });
   it("reads the shipped card", async () => {
     const path = await import("node:path");
-    const { readFactoryCard } = await import("./session-init.ts");
-    const card = readFactoryCard(path.dirname(new URL(import.meta.url).pathname));
+    const { readScriptureCard } = await import("./session-init.ts");
+    const card = readScriptureCard(path.dirname(new URL(import.meta.url).pathname));
     expect(card).toMatch(/herdr workers through a conductor/);
+    expect(card).toMatch(/^DigiSmith Scripture card/);
+    expect(card).toMatch(/Oculus/);
+    expect(card).not.toMatch(/factory card/i);
   });
 });

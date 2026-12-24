@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGS-809: Per-stage model selector for the Scripture</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #5a5a5a; --border: #dcdcdc;
+    --code-bg: #f4f4f4; --accent: #7a4fb5; --card-bg: #faf9fc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16151a; --fg:#e8e6ee; --muted:#a3a0ac; --border:#332f3d;
+      --code-bg:#211f28; --accent:#b892ea; --card-bg:#1d1b23; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.6; max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 6rem;
+  }
+  header.doc-head { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 2rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .4rem; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .meta span { margin-right: 1.2rem; }
+  .badge {
+    display: inline-block; border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 999px; padding: .1rem .6rem; font-size: .78rem; font-weight: 600;
+  }
+  nav.toc { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem 1.4rem; margin: 1.5rem 0 2.5rem; font-size: .92rem; }
+  nav.toc h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin: 0 0 .6rem; }
+  nav.toc ol { margin: 0; padding-left: 1.2rem; columns: 2; }
+  nav.toc a { color: var(--fg); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  section { margin-bottom: 2.6rem; }
+  h2 { font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+  h3 { font-size: 1.05rem; color: var(--accent); margin-top: 1.6rem; }
+  code { background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .88em; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 1rem; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .3rem; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin: 1.2rem 0; }
+  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } nav.toc ol { columns: 1; } table { font-size: .82rem; } }
+  .card { border: 1px solid var(--border); background: var(--card-bg); border-radius: 10px; padding: 1rem 1.2rem; }
+  .card h4 { margin: 0 0 .3rem; font-size: .98rem; }
+  .card .tag { font-size: .74rem; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  .card p { margin: .4rem 0 0; font-size: .9rem; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 1rem 0; }
+  .table-wrap { overflow-x: auto; }
+  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: var(--card-bg); }
+  .callout { border-left: 3px solid var(--accent); background: var(--card-bg);
+    padding: .8rem 1.1rem; border-radius: 0 8px 8px 0; font-size: .92rem; }
+  footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--border);
+    padding-top: 1rem; margin-top: 3rem; }
+</style>
+</head>
+<body>
+
+<header class="doc-head">
+  <span class="badge">approved for planning</span>
+  <h1>Per-stage model selector for the Scripture (brain / muscle routing)</h1>
+  <div class="meta">
+    <span>Date: 2026-12-21</span>
+    <span>Ticket: DGS-809</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#why">Why</a></li>
+    <li><a href="#matrix">The matrix file</a></li>
+    <li><a href="#selector">The selector module</a></li>
+    <li><a href="#wiring">Wiring into offload-implementer</a></li>
+    <li><a href="#testing">Testing</a></li>
+    <li><a href="#scope">Scope &amp; follow-ups</a></li>
+    <li><a href="#done">Done when</a></li>
+  </ol>
+</nav>
+
+<section id="why">
+  <h2>Why</h2>
+  <p>The Scripture is the core lifecycle every development process runs on — attended (the engineer
+  in the loop) and the unattended Factory alike. Its model policy is <strong>brain vs muscle</strong>:
+  Claude holds the judgment lanes (orchestration, refinement, review, fixing — the last line), and
+  open-weight models do the labour (intake, planning, build, verify, research).</p>
+  <p>Today that policy cannot be expressed. <code>scripts/providers/tokenreply.ts</code> hard-codes
+  <code>model(role)</code> to <code>kimi-k2.7</code> (general) / <code>kimi-k3</code> (mechanical),
+  and <code>offload-implementer</code> has no per-task model selection. Nothing maps a Scripture
+  <em>stage</em> to a <em>model</em>. This ticket adds that mapping — the single gate the whole
+  model policy waits on (Scripture gap #1). Scope is deliberately <strong>selector + matrix only</strong>;
+  escalation and full per-stage dispatch are deferred follow-ups.</p>
+</section>
+
+<section id="matrix">
+  <h2>The matrix file</h2>
+  <p>One YAML, shipped <strong>with the Scripture</strong> (the plugin) so every repo that runs the
+  Scripture inherits the same policy. Proposed path <code>standards/global/model-matrix.yml</code>,
+  resolved from the plugin root. It is the single source of truth and declares all ten stages, even
+  those not yet routed.</p>
+  <pre><code># Scripture model matrix — brain (Claude) vs muscle (open-weight), per stage.
+stages:
+  shaping:       { tier: muscle, provider: tokenreply, model: gpt-5.6-luna }
+  brainstorming: { tier: muscle, provider: tokenreply, model: gpt-6.2-astra }
+  planning:      { tier: muscle, provider: tokenreply, model: gpt-6.1-sol }
+  refinement:    { tier: brain,  provider: claude,     model: claude-opus-5-5 }
+  build:         { tier: muscle, provider: tokenreply, model: moonshotai/kimi-k3.1-pro }
+  review:        { tier: brain,  provider: claude,     model: claude-opus-5-5 }
+  fixer:         { tier: brain,  provider: claude,     model: claude-sonnet-5-5 }
+  finishing:     { tier: muscle, provider: tokenreply, model: swe-2-flash }
+  research:      { tier: muscle, provider: tokenreply, model: gpt-6.3-astra }
+  orchestration: { tier: brain,  provider: claude,     model: claude-opus-5-5 }</code></pre>
+  <div class="callout">The Build default is <code>moonshotai/kimi-k3.1-pro</code> (Jack's pick,
+  2026-12-21). It is <strong>unverified for tool-calling</strong> and Build is the most tool-heavy
+  lane; the old <code>kimi-k3</code> was live-tested broken at it. A tool-call verification of
+  <code>kimi-k3.1-pro</code> vs <code>kimi-k2.7-code</code> is a deferred follow-up — if it fails,
+  the fix is a one-line matrix edit to <code>kimi-k2.7-code</code>.</div>
+</section>
+
+<section id="selector">
+  <h2>The selector module</h2>
+  <p>New file <code>scripts/model-matrix.ts</code>, a small pure module with one job: read the matrix
+  and resolve a stage.</p>
+  <ul>
+    <li><code>loadMatrix(path?)</code> — read and parse the YAML (default: the shipped path).</li>
+    <li><code>selectForStage(stage: string) → { tier, provider, model }</code> — the one lookup.</li>
+  </ul>
+  <h3>Validation (on load, fail loud)</h3>
+  <ul>
+    <li>Each stage has <code>tier ∈ {brain, muscle}</code>, a non-empty <code>provider</code> and a non-empty <code>model</code>.</li>
+    <li><code>brain ⇒ provider === "claude"</code>; <code>muscle ⇒ provider !== "claude"</code>. A mismatch is a config error.</li>
+    <li>Unknown stage → <strong>throws</strong>. A typo must never silently fall back to a wrong model.</li>
+    <li>Missing or malformed file → a clear, named error (not a crash deep in a caller).</li>
+  </ul>
+  <p>The module has no I/O beyond reading the one file, no network, and no dependence on a provider
+  being resolved — it can be understood and unit-tested on its own.</p>
+</section>
+
+<section id="wiring">
+  <h2>Wiring into offload-implementer</h2>
+  <p>Today only the <strong>Build</strong> stage flows through <code>offload-implementer</code>
+  (it offloads the implementer subagent). So Build is the one wired consumer in this ticket.</p>
+  <ul>
+    <li>Where the build dispatch resolves its model, call <code>selectForStage("build")</code> instead
+    of the hard-coded <code>provider.model("general")</code>.</li>
+    <li>Use the returned <code>provider</code> + <code>model</code> for the runner's <code>--model</code>
+    and base-URL resolution.</li>
+    <li><strong>Guard:</strong> if a stage resolves to <code>tier: brain</code>, offload refuses — a
+    brain lane runs as Claude, never through the open-weight gateway.</li>
+    <li>The matrix carries the correct live ids, which retires the stale <code>kimi-k3</code> string in
+    <code>tokenreply.ts</code>. The provider's <code>model(role)</code> stays as a fallback; the matrix
+    takes precedence at the offload-implementer layer (no behaviour change for callers that still pass a role).</li>
+  </ul>
+</section>
+
+<section id="testing">
+  <h2>Testing</h2>
+  <p>TDD, pnpm only, the repo's existing <code>*.test.ts</code> pattern (as in
+  <code>scripts/providers/registry.test.ts</code>).</p>
+  <ul>
+    <li>Loads a valid matrix; every one of the ten stages resolves to a complete triple.</li>
+    <li>Unknown stage throws.</li>
+    <li>Brain/muscle invariants enforced (brain⇒claude, muscle⇒not-claude); a violating fixture errors.</li>
+    <li>Malformed / missing YAML → the named error, not an unhandled throw.</li>
+    <li>Build dispatch resolves its model through <code>selectForStage("build")</code> (the wired path).</li>
+  </ul>
+</section>
+
+<section id="scope">
+  <h2>Scope &amp; follow-ups</h2>
+  <div class="cards">
+    <div class="card"><span class="tag">in scope</span><h4>Matrix + selector + Build wiring</h4>
+      <p>The YAML, <code>scripts/model-matrix.ts</code>, and routing the Build offload through it.</p></div>
+    <div class="card"><span class="tag">follow-up</span><h4>Escalation (last line)</h4>
+      <p>A muscle lane that fails climbs back to Claude. Separate ticket.</p></div>
+    <div class="card"><span class="tag">follow-up</span><h4>Per-stage dispatch</h4>
+      <p>Routing the other nine stages (not just Build) through the matrix in attended and Factory modes.</p></div>
+    <div class="card"><span class="tag">follow-up</span><h4>kimi-k3.1-pro tool-call test</h4>
+      <p>Verify the Build default before trusting it; else switch to <code>kimi-k2.7-code</code>.</p></div>
+  </div>
+  <p>Also deferred: cost-ranking the muscle lanes from TokenReply's pricing page (the
+  <code>/v1/models</code> API carries no pricing); a per-profile matrix override.</p>
+</section>
+
+<section id="done">
+  <h2>Done when</h2>
+  <p>A stage's model can be set in <code>model-matrix.yml</code> and an <code>offload-implementer</code>
+  Build dispatch runs on the configured model id — verified end-to-end on the Build lane. Brain lanes
+  are declared Claude and the offload guard refuses them. Tests pass, pnpm only, no AI attribution in
+  commits.</p>
+</section>
+
+<footer>DigiSmith · .digismith/board/DGS-809—offload-model-selector/design.html</footer>
+
+</body>
+</html>

@@ -167,6 +167,22 @@ Step 2's `ensure-agentic-bridge` call), exports `credentialEnv` as
 `ANTHROPIC_AUTH_TOKEN`, and passes `model` as its `--model` argument at
 dispatch time.
 
+**Live Build-model pick (claude-code runner).** The `model` above is the
+Scripture matrix's Build *primary*, which can be unavailable (map item for
+the matrix: DGS-809; fallback: DGS-810). Before Step 4, with the provider's
+credential already in the environment (the same `credentialEnv` exported as
+`ANTHROPIC_AUTH_TOKEN`), resolve the live model:
+
+```bash
+node <digismith-repo>/scripts/pick-build-model.ts
+```
+
+Its stdout (one line) is the model id to pass as `--model` in place of the
+`model` print-config chose: the primary when a health probe answers within
+~10s, otherwise the matrix fallback. Its stderr says which was used. A
+non-zero exit (no credential in env, or no such provider) → keep the `model`
+print-config chose and go on; the pick never blocks the dispatch.
+
 ### Step 2: Ensure the Resolved Runner Is Ready
 
 **`opencode` runner:** invoke `digismith:depot`'s

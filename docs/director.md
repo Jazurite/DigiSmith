@@ -5,7 +5,7 @@ The Director keeps the Workbox factory running and nothing else: flow, capacity,
 ## Lanes
 
 - **Build lane:** the scan claims a `to do` ticket (`lock.json`, one at a time) and hands the order to the ticket's driver.
-- **Refine lane:** the scan claims a `refinement` ticket (`refine-lock.json`, one at a time, under the `role` limit). A refine worker writes the spec and plan; a plan Reviewer judges them; on a clean report `dg director refine-release --result ready` moves the ticket to `to do`. The gate refuses a plan that names an authority path without Jack's written line on the ticket.
+- **Refine lane:** the scan claims a `refinement` ticket (`refine-lock.json`, one at a time, under the `role` limit). A Refiner (card: `skills/refiner/SKILL.md`) writes the spec, the plan and the report `refiner.md`; a plan Reviewer judges them; on a clean report `dg director refine-release --result ready` moves the ticket to `to do`. The gate refuses a plan that names an authority path without Jack's written line on the ticket.
 
 The lanes are independent. A refine claim never writes a ClickUp status.
 
