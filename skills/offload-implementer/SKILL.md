@@ -15,34 +15,33 @@ itself, chosen per-profile — instead of a normal Claude implementer
 subagent, when explicitly asked to offload that task. The `Agent` tool
 has no non-Anthropic model routing, so this isn't a subagent dispatch —
 the controller itself drives the resolved runner's CLI directly.
-Explicit per-task only: nothing here runs automatically.
+Explicit per-task only: nothing here runs automatically. Before a paid
+dispatch, tell the user the expected price and wait for a yes
+(`standards/scripture/task-budget.md`).
 
 ## When to Use
 
 Right when the user asks to offload a specific task while running
 `digismith:subagent-driven-development` — for the task's first attempt,
 or (a second, distinct trigger) for a fix round on a task this skill
-already dispatched. This skill does **not** stop the server — the
-OpenCode server is shared machine-wide by `digismith:depot` now, not
-owned per-plan. When the user says offloaded work is done, invoke
-`digismith:depot`'s `stop-opencode-server` operation directly instead.
+already dispatched. An `opencode` dispatch starts its own private server
+and ends it again, so nothing stays running afterwards.
 
 ## Prerequisites
 
 Resolve `task_offload_runner` (default `claude-code`) from the active
 profile before checking prerequisites — they differ by runner:
 
-**`opencode` runner:** `opencode` on PATH (`pnpm add -g
---allow-build=opencode-ai opencode-ai` if missing — plain `pnpm add -g
-opencode-ai` alone installs a broken binary, since pnpm skips
-postinstall scripts by default). Whichever credential env var the
-resolved provider needs (`CHUTES_API_KEY` for Chutes,
-`TOKENREPLY_API_KEY` for TokenReply — see `scripts/providers/`) must
-already be set in the environment `opencode` runs in. Depot's shared
-server currently exports only `CHUTES_API_KEY` at launch, so dispatching
-with `task_offload_provider: tokenreply` requires the server to have
-been started with `TOKENREPLY_API_KEY` set in its environment too —
-restart it via `digismith:depot` if it's already running without it.
+**`opencode` runner:** the fixed OpenCode version in
+`~/.digismith-depot/opencode/` (`scripts/runners/opencode-run.ts` names the
+version and prints the install command when it is missing). The `opencode`
+on PATH is not used. The credential env var of the resolved provider
+(`TOKENREPLY_API_KEY` for TokenReply, `CHUTES_API_KEY` for Chutes) must be
+set in the shell that dispatches. The model needs a price in
+`scripts/benchmark/models.ts`, or the runner refuses to start.
+
+**A run outside the Claude seats needs Jack's yes first**, with its expected
+cost and its limit.
 
 **`claude-code` runner:** `claude` on PATH, supporting `--bare` (`npm
 install -g @anthropic-ai/claude-code` if missing — never auto-install,
@@ -70,10 +69,8 @@ checkout holding anything sensitive.
 ### Step 0: Determine Intent
 
 **"Stop offloaded work"** (or equivalent) → this skill no longer stops
-anything itself. The OpenCode server is shared machine-wide by
-`digismith:depot` now, not owned per-plan — tell the user to invoke
-`digismith:depot`'s `stop-opencode-server` operation directly if they
-want it stopped, since another plan may still be relying on it.
+anything itself: stop the dispatch's own command, and it ends everything it
+started.
 **Otherwise** → this is a dispatch (fresh task or fix round); continue to
 Step 1.
 
@@ -113,51 +110,9 @@ missing runner binary (see Error Handling). Never write a config that
 can't authenticate.
 
 **`opencode` runner, exit 0:** stdout is a single-key JSON object keyed
-by the provider name (e.g. `{"chutes": {...}}`). Write `opencode.json`
-in the worktree root as:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": <that object, verbatim>
-}
-```
-
-(Skip the write if `opencode.json` is already present in the worktree
-root.) Then check whether `opencode.json` is already ignored one way or
-another (`git check-ignore -q opencode.json`, exit 0 = already ignored).
-If not, ignore it via `info/exclude` — a local-only, untracked git
-mechanism — **never** the worktree's own tracked `.gitignore`. Resolve
-its real path first rather than assuming `<worktree>/.git/info/exclude`:
-in a linked worktree (the normal case for this skill), `.git` is a
-*file* containing a `gitdir:` pointer, not a directory, so that path
-doesn't exist and writing to it fails outright. Use:
-
-```bash
-EXCLUDE_FILE=$(git rev-parse --git-path info/exclude)
-```
-
-This resolves correctly whether the current directory is a plain repo
-or a linked worktree. Note it's the **repo-wide common git dir**, shared
-across every worktree of this repo — not per-worktree isolated, despite
-being reached from inside one.
-
-This is local machine config, the same class of file as
-`.digismith/config.yml`/`.digismith/telemetry-marker` (see
-`digismith:bootstrap` Step 0's "config, not generated docs output" note),
-guaranteed to stay out of any commit because `info/exclude` is never
-part of the repo's tracked tree at all — unlike `.gitignore`, there's no
-file here that could ride along in a diff. Read `$EXCLUDE_FILE`'s
-current content first (or note its absence), ensure it ends in a
-newline if non-empty, and append a new line `opencode.json` — an append
-operation only, never a whole-file rewrite. `opencode.json` itself
-references your API key only via
-`{env:<credential-env-var-for-the-resolved-provider>}`, never a literal
-value, but it's still local machine config that shouldn't be committed.
-
-Record the resolved provider name and the model ID `print-config.ts`
-chose (the single key inside `.models` in its output) — Step 4 needs
-both to build its `opencode run --model` argument.
+by the provider name. Record that name and the model ID (the single key
+inside `.models`) for Step 4. Write no `opencode.json`: the runner gives
+OpenCode its settings itself.
 
 **`claude-code` runner, exit 0:** stdout is `{"baseUrl": "...",
 "credentialEnv": "...", "model": "..."}`. No file is written. `baseUrl`
@@ -167,36 +122,25 @@ Step 2's `ensure-agentic-bridge` call), exports `credentialEnv` as
 `ANTHROPIC_AUTH_TOKEN`, and passes `model` as its `--model` argument at
 dispatch time.
 
-**Live Build-model pick (claude-code runner).** The `model` above is the
-Scripture matrix's Build *primary*, which can be unavailable (map item for
-the matrix: DGS-809; fallback: DGS-810). Before Step 4, with the provider's
+**Check that the Build model answers (both runners).** The `model` above is the
+matrix's Build model, which can be unavailable (DGS-809, DGS-810). Before Step 4, with the provider's
 credential already in the environment (the same `credentialEnv` exported as
-`ANTHROPIC_AUTH_TOKEN`), resolve the live model:
+`ANTHROPIC_AUTH_TOKEN`), check it:
 
 ```bash
 node <digismith-repo>/scripts/pick-build-model.ts
 ```
 
-Its stdout (one line) is the model id to pass as `--model` in place of the
-`model` print-config chose: the primary when a health probe answers within
-~10s, otherwise the matrix fallback. Its stderr says which was used. A
-non-zero exit (no credential in env, or no such provider) → keep the `model`
-print-config chose and go on; the pick never blocks the dispatch.
+Exit 0: its stdout is the model id to pass as `--model`. **Exit 3: the model
+did not answer. Never switch.** Save the work, pause this task, and ask Jack
+before another seat, provider or model is used; its stderr names the backup.
+Other tasks go on. Any other non-zero exit (no credential in env, or no such
+provider) → report `BLOCKED`.
 
 ### Step 2: Ensure the Resolved Runner Is Ready
 
-**`opencode` runner:** invoke `digismith:depot`'s
-`ensure-opencode-server` operation and use the port it returns for every
-dispatch below. This server is shared machine-wide across every
-concurrent `subagent-driven-development` plan on this machine, not
-scoped to this one — Depot owns starting it, tracking its PID and port,
-and all the Windows-specific WINPID resolution that requires, entirely
-on its own. This skill no longer tracks a server itself.
-
-If Depot's operation doesn't return a usable port (any of the failure
-cases in its own Error Handling table — `opencode` not on PATH, server
-fails to start, WINPID unresolvable), stop here and report `BLOCKED`
-rather than continuing to Step 3/4 with an undefined port.
+**`opencode` runner:** nothing to start. `opencode-run.ts` checks the
+version itself and refuses another one.
 
 **`claude-code` runner:** invoke `digismith:depot`'s `ensure-claude-code`
 operation. There is no port, no process, no state to track — this is a
@@ -315,30 +259,22 @@ PROMPT=$(cat <<'PROMPT_EOF'
 <prompt built in Step 3, verbatim>
 PROMPT_EOF
 )
-opencode run --attach "http://127.0.0.1:<port>" \
-  --model <resolved-provider>/<resolved-model-id> --auto --format json \
-  --dir "<task-worktree>" "$PROMPT" > "<workspace>/task-<N>-opencode-events.jsonl"
+printf '%s' "$PROMPT" | node <digismith-repo>/scripts/runners/opencode-run.ts \
+  --provider <resolved-provider> --model <resolved-model-id> --max-usd <limit Jack approved> \
+  --cwd "<task-worktree>" --state "<workspace>/task-<N>-opencode" \
+  --out "<workspace>/task-<N>-opencode-events.jsonl"
 ```
 
-**`opencode` runner, fix round**, same heredoc-capture-then-dispatch
-pattern, plus `--session "<captured sessionID>"` — and events redirect
-to a `-round<R>` suffixed file, never the original attempt's file, so
-the fix round's transcript doesn't overwrite it:
+**`opencode` runner, fix round**, the same command with the **same**
+`--state`, plus `--session "<captured sessionID>"`, and a `-round<R>`
+suffix on `--out`, so the fix round never overwrites the first transcript.
 
-```bash
-PROMPT=$(cat <<'PROMPT_EOF'
-<prompt built in Step 3, verbatim>
-PROMPT_EOF
-)
-opencode run --attach "http://127.0.0.1:<port>" \
-  --model <resolved-provider>/<resolved-model-id> --auto --format json \
-  --session "<captured sessionID>" \
-  --dir "<task-worktree>" "$PROMPT" > "<workspace>/task-<N>-opencode-events-round<R>.jsonl"
-```
-
-No session flag on a fresh `opencode` task — confirmed live that this
-always starts a new, isolated session on an already-running server,
-never carrying context from an earlier call.
+The command prints a summary: `finished`, `stopped` (the limit that ended
+it), the number of requests, also those OpenCode makes in the background,
+and the price at list price. `<out>.requests.jsonl` has one line per
+request. `--max-usd` counts this command only: for a fix round, give what is
+left of the task's budget. When `stopped` is set, keep the work and ask Jack.
+A fresh task gets a new session and a new `--state`.
 
 **`claude-code` runner, fresh task:** export the two env vars and the
 `model` Step 1 resolved, set the subprocess `cwd` to the task worktree
@@ -553,19 +489,15 @@ This skill's own job for this dispatch ends here.
   naming exactly what wasn't actually done, not a generic "try again."
 - **Fix round hits the round cap (3) with open findings, or a fix
   attempt reports `BLOCKED`** → stop, report the open findings plainly.
-  **Do not** dispatch a fresh implementer on a more capable model the way
-  a normal fix loop's rounds 4-5 would — that escalation is deliberately
-  not automated here. The user decides: keep trying offloaded, hand the
+  **Do not** dispatch another model or level by yourself
+  (`standards/scripture/model-fallback.md`). The user decides: keep trying offloaded, hand the
   task to a Claude implementer, or park it.
-- **A captured session id no longer resolves** — `opencode` runner: e.g.
-  someone ran `digismith:depot`'s `stop-opencode-server` (possibly for a
-  different plan entirely, since the server is shared machine-wide) or
-  the machine restarted; `claude-code` runner: the session was pruned,
+- **A captured session id no longer resolves** — `opencode` runner: the
+  `--state` folder of the task is gone; `claude-code` runner: the session was pruned,
   expired, or this is a different machine than the one that created it
   — → report this plainly rather than silently starting a fresh,
   context-less session under the same session-id assumption. Re-run Step
-  2 to get a fresh server/port (`opencode`) or confirm readiness
-  (`claude-code`), then re-dispatch as a **fresh task**, not a fix round
+  2, then re-dispatch as a **fresh task**, not a fix round
   — the old session's context is genuinely gone, so resuming it would
   silently lose all prior context.
 
@@ -573,11 +505,11 @@ This skill's own job for this dispatch ends here.
 
 | Step | Action |
 |---|---|
-| 0 | Determine intent — a stop request is no longer this skill's concern (tell the user to invoke `digismith:depot`'s `stop-opencode-server` directly, `opencode` runner only), otherwise this is a dispatch (fresh/fix round) |
-| 1 | Resolve `task_offload_runner`/`task_offload_provider`, run `print-config.ts --runner <name>` — `opencode` runner writes `opencode.json` (ignored via `.git/info/exclude`, never the tracked `.gitignore`); `claude-code` runner gets `{baseUrl, credentialEnv}`, no file written |
-| 2 | `opencode` runner: invoke `digismith:depot`'s `ensure-opencode-server`, use the returned port. `claude-code` runner: invoke `digismith:depot`'s `ensure-claude-code` (stateless, every dispatch), then `ensure-agentic-bridge` and record the port — routes through this local proxy instead of TokenReply directly |
+| 0 | Determine intent — a stop request is no longer this skill's concern (stop the dispatch's own command), otherwise this is a dispatch (fresh/fix round) |
+| 1 | Resolve `task_offload_runner`/`task_offload_provider`, run `print-config.ts --runner <name>` — no file is written. Then `pick-build-model.ts`: exit 3 means the model does not answer, so pause the task and ask Jack, never switch |
+| 2 | `opencode` runner: nothing to start. `claude-code` runner: invoke `digismith:depot`'s `ensure-claude-code` (stateless, every dispatch), then `ensure-agentic-bridge` and record the port — routes through this local proxy instead of TokenReply directly |
 | 3 | Invoke `digismith:inject-standards` (Scenario 4), then build the prompt — brief + standards + report contract requiring implement → test → **commit** → report (fresh), or findings + standards + report contract appending to the same report file (fix round) |
-| 4 | Capture the prompt into `$PROMPT` via a single-quoted heredoc, then dispatch — `opencode run --attach ... --format json "$PROMPT"` or `ANTHROPIC_BASE_URL="http://127.0.0.1:<port from Step 2's ensure-agentic-bridge>" ANTHROPIC_AUTH_TOKEN="$<credentialEnv>" claude -p "$PROMPT" --bare --model <model> --output-format stream-json --verbose` (for `claude-code`, `ANTHROPIC_BASE_URL` is the Agentic Bridge proxy's local port, not TokenReply's direct URL; `--verbose` is required alongside `--print`/`--output-format=stream-json` — `claude` errors before producing any output without it; shell-expanded credential, never the literal secret value) — with an explicit ≥300000ms `Bash` timeout, `--session`/`--resume <id>` on fix rounds, events to a `-round<R>`-suffixed file on fix rounds |
+| 4 | Capture the prompt into `$PROMPT` via a single-quoted heredoc, then dispatch — `opencode-run.ts --max-usd ...` with the prompt on stdin, or `ANTHROPIC_BASE_URL="http://127.0.0.1:<port from Step 2's ensure-agentic-bridge>" ANTHROPIC_AUTH_TOKEN="$<credentialEnv>" claude -p "$PROMPT" --bare --model <model> --output-format stream-json --verbose` (for `claude-code`, `ANTHROPIC_BASE_URL` is the Agentic Bridge proxy's local port, not TokenReply's direct URL; `--verbose` is required alongside `--print`/`--output-format=stream-json` — `claude` errors before producing any output without it; shell-expanded credential, never the literal secret value) — with an explicit ≥300000ms `Bash` timeout, `--session`/`--resume <id>` on fix rounds, events to a `-round<R>`-suffixed file on fix rounds |
 | 5 | Run `parse-result.ts <runner> <events-file>` for a uniform `{status, resultText, sessionId, costUsd?, xtmlLeakDetected?}`; capture `sessionId` into `opencode-sessions.jsonl` only on a fresh task, never re-appended on a fix round |
 | 5.5 | Only if `xtmlLeakDetected: true` — decode via `kimi-k3-xtml-parser.ts`, execute each decoded call with the controller's own tools, resume the session with a result summary, loop back to Step 5. Counts toward the existing fix-round cap. For `opencode` runner: viable only for tasks needing roughly 3 or fewer tool calls total. For `claude-code` runner: should not trigger in practice (Agentic Bridge repairs the leak), but if it does, investigate the proxy. |
 | 6 | Independently verify a `DONE`/`DONE_WITH_CONCERNS` claim before trusting it, then hand back to the normal `subagent-driven-development` flow — review, fix loop, completion, unmodified |

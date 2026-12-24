@@ -47,8 +47,12 @@ function parseResult(eventsFile: string): ParsedResult {
 
 export const claudeCode: Runner = {
   name: "claude-code",
-  buildConfig(provider: GatewayProvider, role: OffloadRole) {
-    return { baseUrl: provider.baseUrl, credentialEnv: provider.credentialEnv, model: resolveModelForRole(provider, role) };
+  buildConfig(provider: GatewayProvider, role: OffloadRole, modelOverride?: string) {
+    return {
+      baseUrl: provider.baseUrl,
+      credentialEnv: provider.credentialEnv,
+      model: modelOverride ?? resolveModelForRole(provider, role),
+    };
   },
   parseResult,
 };

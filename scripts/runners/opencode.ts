@@ -34,8 +34,8 @@ function parseResult(eventsFile: string): ParsedResult {
 
 export const opencode: Runner = {
   name: "opencode",
-  buildConfig(provider: GatewayProvider, role: OffloadRole) {
-    return buildOpencodeProviderBlock(provider, role);
+  buildConfig(provider: GatewayProvider, role: OffloadRole, modelOverride?: string) {
+    return buildOpencodeProviderBlock(provider, role, modelOverride);
   },
   parseResult,
 };

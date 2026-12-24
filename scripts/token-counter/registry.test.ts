@@ -50,7 +50,7 @@ describe("resolvePricing", () => {
   });
 
   it("never falls back to a shorter model id by prefix", () => {
-    expect(resolvePricing("anthropic", "claude-opus-5-6")).toBeUndefined();
+    expect(resolvePricing("anthropic", "claude-opus-5-9")).toBeUndefined();
     expect(resolvePricing("anthropic", "claude-opus-5-5-preview")).toBeUndefined();
   });
 

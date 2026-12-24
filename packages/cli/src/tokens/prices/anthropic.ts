@@ -1,13 +1,13 @@
 import type { PricingEntry } from "./types.ts";
 
 // USD per million tokens, from Anthropic's official pricing page, table "Model pricing":
-// https://platform.claude.com/docs/en/about-claude/pricing — fetched 2026-10-18 (DGS-567).
-// Cache read is the listed price, not a multiplier: it is 0.05x input on Opus 5.5 and
+// https://platform.claude.com/docs/en/about-claude/pricing — fetched 2026-12-24 (DGS-567, DGS-811).
+// Cache read is the listed price, not a multiplier: it is 0.05x input on Opus 5.6, Opus 5.5 and
 // Sonnet 5.5, 0.025x on Fable 5.1, 0.1x on the older models.
 // Not priced here: fast mode, batch, US-only (1.1x), cloud-platform prices.
 // Re-confirm against the page before relying on this for invoicing decisions.
 // The fetch date of this table. Bump it with every price change: tokens.json records it.
-export const ANTHROPIC_PRICES_VERSION = "2026-10-18";
+export const ANTHROPIC_PRICES_VERSION = "2026-12-24";
 
 export const anthropicPricing: Record<string, PricingEntry> = {
   "claude-fable-5-1": {
@@ -16,6 +16,13 @@ export const anthropicPricing: Record<string, PricingEntry> = {
     cacheReadPricePerMillion: 0.25,
     cacheWrite5mPricePerMillion: 12.5,
     cacheWrite1hPricePerMillion: 20,
+  },
+  "claude-opus-5-6": {
+    inputPricePerMillion: 4,
+    outputPricePerMillion: 20,
+    cacheReadPricePerMillion: 0.2,
+    cacheWrite5mPricePerMillion: 5,
+    cacheWrite1hPricePerMillion: 8,
   },
   "claude-opus-5-5": {
     inputPricePerMillion: 4,

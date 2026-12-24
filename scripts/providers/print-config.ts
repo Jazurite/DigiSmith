@@ -10,8 +10,9 @@ const DEFAULT_OUTPUT_LIMIT = 65535;
 export function buildOpencodeProviderBlock(
   provider: GatewayProvider,
   role: OffloadRole,
+  modelOverride?: string,
 ): Record<string, unknown> {
-  const modelId = resolveModelForRole(provider, role);
+  const modelId = modelOverride ?? resolveModelForRole(provider, role);
   return {
     [provider.name]: {
       npm: "@ai-sdk/openai-compatible",

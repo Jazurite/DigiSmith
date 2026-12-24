@@ -6,10 +6,11 @@ const usage = { inputTokens: 1_000_000, outputTokens: 1_000_000, cacheReadTokens
 
 describe("anthropic prices in the CLI", () => {
   it("carries the fetch date as its version", () => {
-    expect(ANTHROPIC_PRICES_VERSION).toBe("2026-10-18");
+    expect(ANTHROPIC_PRICES_VERSION).toBe("2026-12-24");
   });
   it("prices every current model id", () => {
     expect(costFromPricing(resolveAnthropicPrice("claude-fable-5-1")!, usage)).toBeCloseTo(10 + 50 + 0.25 + 12.5 + 20, 9);
+    expect(costFromPricing(resolveAnthropicPrice("claude-opus-5-6")!, usage)).toBeCloseTo(4 + 20 + 0.2 + 5 + 8, 9);
     expect(costFromPricing(resolveAnthropicPrice("claude-opus-5-5")!, usage)).toBeCloseTo(4 + 20 + 0.2 + 5 + 8, 9);
     expect(costFromPricing(resolveAnthropicPrice("claude-sonnet-5-5")!, usage)).toBeCloseTo(2 + 10 + 0.1 + 2.5 + 4, 9);
   });

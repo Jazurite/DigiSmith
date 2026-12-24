@@ -9,8 +9,7 @@ import { selectForStage } from "../model-matrix.ts";
  * that resolves to a brain tier is a config error — offload runs open-weight
  * muscle only.
  *
- * This returns the matrix's *primary* model. The runtime choice between primary
- * and fallback (when the primary is unavailable) is `pickBuildModel`.
+ * This returns the matrix's *primary* model. `pickBuildModel` checks that it answers.
  */
 export function resolveModelForRole(
   provider: GatewayProvider,
@@ -31,10 +30,40 @@ export function resolveModelForRole(
   return provider.model(role);
 }
 
+/**
+ * Resolve the primary model id for an explicit Scripture stage dispatch (any
+ * muscle stage — research, finishing, build, …), straight from the matrix. The
+ * provider must be the one the matrix names for that stage, and the stage must
+ * be muscle (offload runs open-weight only); either mismatch is a config error.
+ *
+ * Returns the primary; `pickStageModel` checks that it answers.
+ */
+export function resolveModelForStage(
+  provider: GatewayProvider,
+  stage: string,
+  path?: string,
+): string {
+  const entry = selectForStage(stage, path);
+  if (entry.tier !== "muscle") {
+    throw new Error(
+      `model-matrix: ${stage} stage resolved to tier "${entry.tier}" but offload needs muscle`,
+    );
+  }
+  if (provider.name !== entry.provider) {
+    throw new Error(
+      `model-matrix: ${stage} stage is provider "${entry.provider}" but dispatch provider is "${provider.name}"`,
+    );
+  }
+  return entry.model;
+}
+
 export interface StageModelChoice {
   model: string;
   provider: string;
-  usedFallback: boolean;
+  /** False when the model did not answer. Then the work stops and Jack chooses. */
+  live: boolean;
+  /** The matrix's backup, to name in the question to Jack. It is never used without his answer. */
+  backup?: string;
 }
 
 /** Back-compat alias for the Build-specific name. */
@@ -44,9 +73,8 @@ export type BuildModelChoice = StageModelChoice;
 export type ModelProbe = (model: string) => Promise<boolean>;
 
 /**
- * Pick a muscle stage's model at dispatch time. The matrix entry's primary is
- * used when the probe says it is live; otherwise its fallback is used. With no
- * fallback configured, the primary is returned unprobed. A non-muscle stage is
+ * Check a muscle stage's model at dispatch time. It never switches to the backup:
+ * only Jack decides on another model (Jack, 2026-12-23). A non-muscle stage is
  * a config error — offload runs open-weight muscle only.
  */
 export async function pickStageModel(
@@ -60,18 +88,13 @@ export async function pickStageModel(
       `model-matrix: ${stage} stage resolved to tier "${entry.tier}" but offload needs muscle`,
     );
   }
-  if (!entry.fallback) {
-    return { model: entry.model, provider: entry.provider, usedFallback: false };
-  }
-  let healthy = false;
+  let live = false;
   try {
-    healthy = await probe(entry.model);
+    live = await probe(entry.model);
   } catch {
-    healthy = false;
+    // no answer
   }
-  return healthy
-    ? { model: entry.model, provider: entry.provider, usedFallback: false }
-    : { model: entry.fallback, provider: entry.provider, usedFallback: true };
+  return { model: entry.model, provider: entry.provider, live, ...(entry.fallback ? { backup: entry.fallback } : {}) };
 }
 
 /** Build-stage convenience wrapper over `pickStageModel`. */

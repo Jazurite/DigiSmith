@@ -4,9 +4,9 @@ import { selectForStage } from "./model-matrix.ts";
 import { pickBuildModel, tokenReplyProbe } from "./runners/resolve-model.ts";
 
 /**
- * Prints the model id to use for a Build offload dispatch — the matrix's primary
- * when a live health probe says it answers, otherwise its fallback. stdout is the
- * model id alone (for `--model`); a human-readable note goes to stderr.
+ * Prints the matrix's model for a Build offload dispatch when it answers a health
+ * probe: the model id alone on stdout (for `--model`). When it does not answer,
+ * prints nothing on stdout and exits 3: the task waits until Jack chooses.
  *
  * Needs the build provider's credential in the environment (TOKENREPLY_API_KEY).
  */
@@ -23,11 +23,14 @@ export async function main(): Promise<number> {
     return 1;
   }
   const choice = await pickBuildModel(tokenReplyProbe(provider.baseUrl, apiKey));
-  console.error(
-    choice.usedFallback
-      ? `pick-build-model: primary "${entry.model}" did not answer; using fallback "${choice.model}"`
-      : `pick-build-model: primary "${choice.model}" is live`,
-  );
+  if (!choice.live) {
+    console.error(
+      `pick-build-model: "${choice.model}" did not answer. Save the work, pause this task and ask Jack before any switch.` +
+        (choice.backup ? ` Backup in the matrix: "${choice.backup}".` : ""),
+    );
+    return 3;
+  }
+  console.error(`pick-build-model: "${choice.model}" is live`);
   console.log(choice.model);
   return 0;
 }

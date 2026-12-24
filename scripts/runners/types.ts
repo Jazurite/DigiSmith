@@ -15,6 +15,15 @@ export interface ParsedResult {
 
 export interface Runner {
   name: RunnerName;
-  buildConfig(provider: GatewayProvider, role: OffloadRole): Record<string, unknown>;
+  /**
+   * Build the runner's dispatch config. `modelOverride`, when given, is used as
+   * the model id verbatim (e.g. a Scripture stage resolved from the matrix),
+   * bypassing role-based resolution; otherwise the model comes from `role`.
+   */
+  buildConfig(
+    provider: GatewayProvider,
+    role: OffloadRole,
+    modelOverride?: string,
+  ): Record<string, unknown>;
   parseResult(eventsFile: string): ParsedResult;
 }

@@ -34,7 +34,7 @@ describe("countRun", () => {
     expect(t.models["claude-opus-5-5"]).toMatchObject({ input: 1_000_000, output: 1_000_000, cache_read: 1_000_000, cache_write_5m: 1_000_000, cache_write_1h: 1_000_000, responses: 1, tokens: 5_000_000 });
     expect(t.models["claude-opus-5-5"].cost_usd).toBeCloseTo(4 + 20 + 0.2 + 5 + 8, 9);
     expect(t.total).toMatchObject({ tokens: 5_000_000, responses: 1 });
-    expect(t.price_table).toEqual({ source: "anthropic", version: "2026-10-18" });
+    expect(t.price_table).toEqual({ source: "anthropic", version: "2026-12-24" });
     expect(JSON.parse(readFileSync(join(dir, "tokens.json"), "utf8")).schema).toBe("oculus-tokens/v1");
   });
   it("leaves out responses before created_at, dedupes a replay and a grown stream, reads subagents", () => {

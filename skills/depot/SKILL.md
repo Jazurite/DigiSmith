@@ -1,6 +1,6 @@
 ---
 name: depot
-description: Provisions and manages machine-wide runtime resources that any consumer repo or plan can rely on without knowing where they live — a sparse clone of DigiSmith's shared packages/ code at ~/.digismith-depot/repo (invoked automatically by digismith:bootstrap/digismith:adopt at the start of ticket work; invoke directly any time to pull the latest changes — e.g. "update my DigiSmith clone"), a shared OpenCode server backing digismith:offload-implementer's opencode-runner dispatches (invoked by offload-implementer itself the first time a task is offloaded; invoke directly any time to stop it — e.g. "stop the OpenCode server"), a local Agentic Bridge proxy repairing kimi-k3's XTML format for TokenReply dispatches (invoked by offload-implementer on every claude-code-runner dispatch; invoke directly any time to stop it — e.g. "stop the agentic bridge"), a stateless Claude Code readiness check backing offload-implementer's claude-code-runner dispatches (invoked by offload-implementer on every such dispatch), and a VPS Session CLI reconnecting to an already-provisioned persistent herdr-managed OpenCode agent on a Hetzner VPS over SSH (invoked directly by the user only — e.g. "connect me to my VPS", "check my VPS status" — never auto-invoked by bootstrap/adopt).
+description: Provisions and manages machine-wide runtime resources that any consumer repo or plan can rely on without knowing where they live — a sparse clone of DigiSmith's shared packages/ code at ~/.digismith-depot/repo (invoked automatically by digismith:bootstrap/digismith:adopt at the start of ticket work; invoke directly any time to pull the latest changes — e.g. "update my DigiSmith clone"), a shared OpenCode server (no longer used by offload-implementer; invoke directly any time to stop it — e.g. "stop the OpenCode server"), a local Agentic Bridge proxy repairing kimi-k3's XTML format for TokenReply dispatches (invoked by offload-implementer on every claude-code-runner dispatch; invoke directly any time to stop it — e.g. "stop the agentic bridge"), a stateless Claude Code readiness check backing offload-implementer's claude-code-runner dispatches (invoked by offload-implementer on every such dispatch), and a VPS Session CLI reconnecting to an already-provisioned persistent herdr-managed OpenCode agent on a Hetzner VPS over SSH (invoked directly by the user only — e.g. "connect me to my VPS", "check my VPS status" — never auto-invoked by bootstrap/adopt).
 ---
 
 # Depot
@@ -100,8 +100,7 @@ dispatch remain entirely `digismith:offload-implementer`'s concern.
 
 ### Which Operation
 
-- **Invoked by `digismith:offload-implementer`**, the first time a task
-  is actually offloaded → always `ensure-opencode-server`. Unlike the
+- **Asked for directly** → `ensure-opencode-server`. Unlike the
   packages/ clone's `ensure`, this is **not** auto-invoked by
   `digismith:bootstrap`/`digismith:adopt` — the server is a real
   background process (346-556MB observed in practice) that exists only
@@ -115,6 +114,9 @@ dispatch remain entirely `digismith:offload-implementer`'s concern.
   not a distinct operation worth naming.
 
 ### Operation: `ensure-opencode-server` — start if not alive
+
+Not used by `digismith:offload-implementer` since 2026-12-23: with OpenCode 2 every dispatch
+starts its own private server (`scripts/runners/opencode-run.ts`). OpenCode 2 has no `--attach`.
 
 ```bash
 node <digismith-repo>/packages/cli/src/index.ts depot opencode ensure
