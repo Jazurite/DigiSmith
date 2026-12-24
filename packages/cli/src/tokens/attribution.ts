@@ -6,11 +6,20 @@ export function claudeProjectsDir(): string {
   return process.env.DIGISMITH_CLAUDE_PROJECTS_DIR ?? join(homedir(), ".claude", "projects");
 }
 
+// A project folder can be a symlink to a removed worktree. One dead link must not stop the whole lookup.
+function isReadableDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function projectDirs(root: string): string[] {
   if (!existsSync(root)) return [];
   return readdirSync(root)
     .map((n) => join(root, n))
-    .filter((p) => statSync(p).isDirectory());
+    .filter(isReadableDir);
 }
 
 export function findTranscript(sessionId: string, root: string = claudeProjectsDir()): string | null {

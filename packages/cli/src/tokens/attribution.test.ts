@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,6 +24,17 @@ describe("attribution", () => {
     session(project(root, "-b"), "s-2", {});
     expect(findTranscript("s-2", root)).toBe(join(root, "-b", "s-2.jsonl"));
     expect(findTranscript("nope", root)).toBeNull();
+  });
+
+  it("skips dead symlinks in the projects folder", () => {
+    const root = mkdtempSync(join(tmpdir(), "proj-"));
+    symlinkSync(join(root, "removed-worktree"), join(root, "-a-dead"));
+    const real = project(mkdtempSync(join(tmpdir(), "real-")), "-c");
+    session(real, "s-1", { branch: "DGS-214__x" });
+    symlinkSync(real, join(root, "-b-live"));
+    expect(findTranscript("s-1", root)).toBe(join(root, "-b-live", "s-1.jsonl"));
+    expect(findTranscript("nope", root)).toBeNull();
+    expect(inferSessionsForTicket("DGS-214", root)).toEqual(["s-1"]);
   });
 
   it("infers a ticket's sessions from title, branch and cwd", () => {
