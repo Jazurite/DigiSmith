@@ -11,7 +11,7 @@ The scan reads both spaces (DGS and OCL); the claim, lock and order carry the ti
 - A ticket in `to do` whose Mode is not Manual (an empty Mode is Autonomous): the scan claims it at any hour when it is ready. The claim sets the status `claimed`, writes the lock and writes the order.
 - The conductor sets `in progress` when the Builder starts, and reads the status back.
 - A ticket with Mode Manual is never claimed. It stays in `to do` for attended work.
-- Definition of Ready (DGS-660): spec and plan on the ticket, no open blocker, Mode not Manual. An empty Sign-off is Auto; Sign-off Jack makes the run stop at acceptance. The milestone is for tracking only and never blocks a claim.
+- Definition of Ready (DGS-660): spec and plan on the ticket, no open blocker, Mode not Manual. Only a clear Sign-off Auto merges without Jack. Sign-off Jack, or an empty Sign-off, is built and reviewed, then released as `awaiting-jack` before the merge. The milestone is for tracking only and never blocks a claim.
 - A ticket in `scheduled` moves to `to do` at its Scheduled at time (any Mode). The scan then treats it like any other `to do` ticket.
 
 Role scope (DGS-598): only builder, reviewer and scout runs are classified. A maestro, conductor or other run is skipped before its events are read: it gets no item and no comment. An open blocked or stalled item of such a run is closed with the note "role not watched". Oculus still lists these runs, as healthy or ended.
@@ -107,6 +107,8 @@ Known limit: when salvage commits a dirty tree on a merged branch, `git branch -
 It refuses when:
 
 - the key is not a ticket key (`bad-key`; nothing is written to attention);
+- the factory holds the ticket and it has no clear Sign-off Auto (`sign-off`; nothing is written to attention; release the ticket as `awaiting-jack`, never as `failed`);
+- lock.json is corrupt (`sign-off`; the tick reports `bad-state`; clear it with `dg autonomous release --ticket "?" --result stopped`);
 - the policy cannot be read from main, or has a guardrail problem (`config`);
 - there is not exactly one branch `<KEY>__*` (`no-branch`);
 - the branch has 0 commits ahead of main (`no-commits`);
@@ -114,7 +116,7 @@ It refuses when:
 
 The diff lists a rename as a delete plus an add, so both sides count. A delete of a protected path counts too.
 
-A refusal opens an attention item of kind `refused` (cause `merge-refused: <reason>`). The conductor then releases with `--result failed --cause merge-refused`. The gate does not merge, release or touch the lock. Day merges do not call it.
+Any other refusal opens an attention item of kind `refused` (cause `merge-refused: <reason>`). The conductor then releases with `--result failed --cause merge-refused`. The gate does not merge, release or touch the lock. Day merges do not call it.
 
 Protected paths come from `nightwatch.protected_paths` in `.digismith/config.yml`. A path ending in `/` matches the folder, a `*` matches inside one path segment, anything else matches exactly. Without the key, the defaults apply: `hooks/`, `hooks/hooks.json`, `.digismith/config.yml`, `skills/finishing-*/`, `skills/reviewer/`, `packages/cli/src/reviewer/`, `packages/cli/src/autonomous/`, `scripts/nexus-api/src/scheduler/`, `.digismith/mandate.yml`, `.digismith/profiles/`.
 

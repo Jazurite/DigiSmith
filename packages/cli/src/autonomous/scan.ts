@@ -70,12 +70,14 @@ async function claim(d: ScanDeps, t: LoTask, now: Date): Promise<ClaimOutcome> {
   const key = keyOf(t);
   const order = orderPath(d.ordersDir, stampOf(now), key);
   const claimedAtUtc7 = fmtUtc7(now);
+  // Only a clear Auto mark merges without Jack; an empty Sign-off waits for him (standards/scripture/life-cycle.md).
+  const signOff = t.signOff ?? "Jack";
   // A key used by an earlier failed claim of the same ticket is not planned again.
   const jkey = planIfFree(d.dir, now, { ticket: key, phase: "claimed", attempt: 1, action: "claim" });
   const close = (r: "succeeded" | "retryable" | "permanent", note = ""): void => { if (jkey !== null) settle(d.dir, now, jkey, r, note); };
   const got = acquireLock(d.dir, {
     ticket: key, taskId: t.id, claimedAt: now.toISOString(), claimedAtUtc7, order, scanId: d.scanId,
-    phase: "claimed", phaseStartedAt: now.toISOString(), attempt: 1, runs: { builder: null },
+    phase: "claimed", phaseStartedAt: now.toISOString(), attempt: 1, runs: { builder: null }, signOff,
   });
   if (got === "busy") {
     close("retryable", "busy");
@@ -119,7 +121,7 @@ async function claim(d: ScanDeps, t: LoTask, now: Date): Promise<ClaimOutcome> {
     if (back !== STARTER) throw new Error(`status read back "${back}", expected "${STARTER}"`);
     mkdirSync(d.ordersDir, { recursive: true });
     writeFileSync(order, renderOrder({
-      key, name: t.name, taskId: t.id, signOff: t.signOff ?? "Auto", claimedAtUtc7, stamp: stampOf(now), specPlan: specPlanText(t),
+      key, name: t.name, taskId: t.id, signOff, claimedAtUtc7, stamp: stampOf(now), specPlan: specPlanText(t),
     }), { flag: "wx" });
     wroteOrder = true;
     const text = `Autonomous order: build ${key}, read ${order}`;

@@ -33,6 +33,8 @@ function check(action: string, line: JournalLine, state: TicketState | null, obs
     if (!obs.git.ok) return "unknown";
     return obs.git.value.onOriginMain ? r("succeeded", "head on origin/main") : r("uncertain", "merge not seen on origin/main");
   }
+  // its proof is the awaiting-jack release, which clears the lock and closes the journal line itself
+  if (action === "order-await-jack") return r("uncertain", "awaiting-jack release not seen");
   if (action === "order-restart") {
     if (!obs.herdr.ok) return "unknown";
     if (obs.herdr.value.builderPane === "unknown") return "unknown";

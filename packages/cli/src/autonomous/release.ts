@@ -24,10 +24,10 @@ export function kindOf(code: string): AttentionKind {
 const JOB = "autonomous-scan";
 const CORRUPT = "?";
 
-/** Rule 2: a merged release closes the ticket's open unknown items. Best effort: the release goes on. */
-function closeUnknown(dir: string, ticket: string, nowIso: string): void {
+/** Rule 2: a merged release closes the ticket's open unknown items; an awaiting-jack release only the one about its own order. Best effort: the release goes on. */
+function closeUnknown(dir: string, ticket: string, nowIso: string, result: "merged" | "awaiting-jack" = "merged"): void {
   try {
-    for (const it of readOpen(dir)) if (it.ticket === ticket && it.kind === "unknown") appendResolved(dir, it.id, "controller", nowIso, "ticket released as merged");
+    for (const it of readOpen(dir)) if (it.ticket === ticket && it.kind === "unknown" && (result === "merged" || it.cause === "journal-uncertain-order-await-jack")) appendResolved(dir, it.id, "controller", nowIso, `ticket released as ${result}`);
   } catch { /* best effort */ }
 }
 
@@ -116,8 +116,8 @@ export async function runRelease(
         try { appendEvent(d.dir, now, "driver-release-failed", { ticket: a.ticket, error: e instanceof Error ? e.message : String(e) }); } catch { /* best effort */ }
       }
     }
-    if (a.result === "merged" && !corrupt) {
-      closeUnknown(d.dir, a.ticket, nowIso);
+    if ((a.result === "merged" || a.result === "awaiting-jack") && !corrupt) {
+      closeUnknown(d.dir, a.ticket, nowIso, a.result);
     }
     if (journaled) settle(d.dir, now, jkey, "succeeded", a.result);
     if (!corrupt) closeOpen(d.dir, now, a.ticket, "released");

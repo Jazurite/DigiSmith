@@ -31,11 +31,25 @@ describe("renderOrder", () => {
     expect(t).toContain("--commit <the merge commit sha>");
     expect(t).not.toContain("Sign-off: Jack");
   });
-  it("adds the awaiting-jack rule for Jack tickets", () => {
+  it("a Jack ticket is not merged before his yes", () => {
     const t = renderOrder({ ...base, signOff: "Jack" });
     expect(t).toContain("Sign-off: Jack");
-    expect(t).toContain("--result awaiting-jack");
-    expect(t).toContain("acceptance point");
+    expect(t).toContain("3. Do not merge.");
+    expect(t).not.toContain("3. Merge");
+    expect(t).not.toContain("Allowed: merge");
+    expect(t).toContain("Never: a merge or a push to `main`");
+    expect(t).toContain("Keep the branch and the worktree");
+    expect(t).toContain("--result <failed|stopped|awaiting-jack>");
+    expect(t).toContain("finishing-a-development-branch (it sends the Steward `merged`");
+    expect(t).toContain("dg steward event accepted --ticket");
+    expect(t).toContain("dg steward event verified --ticket");
+    expect(t).not.toContain("--commit <the merge commit sha>");
+    expect(t.indexOf("Do not merge")).toBeLessThan(t.indexOf("--result awaiting-jack"));
+  });
+  it("an Auto ticket still merges, then writes the report", () => {
+    const t = renderOrder(base);
+    expect(t).toContain("3. Merge, then run the post-finish hooks 01-03.\n4. Write report.html and commit plan.md with it.");
+    expect(t).toContain("Allowed: merge, push,");
   });
   it("states the full release command and who clears the lock", () => {
     for (const so of ["Auto", "Jack"] as const) {

@@ -6,9 +6,10 @@ export const MAX_TRIES = 3;
 export const RETRY_PROOF_WAIT_MS = 15 * 60 * 1000;
 export const TICKET_RE = /^[A-Z][A-Z0-9]*-\d+$/;
 export type Obs<T> = { ok: true; value: T } | { ok: false; error: string };
+export type OrderKind = "merge" | "await-jack" | "restart";
 export type MarkerPhase = "building" | "review" | "merge";
 export type InputBox = "empty" | "suggestion" | "typed" | "unknown";
-export interface TicketState { ticket: string; claimedAt: string; phase: Phase; phaseStartedAt: string; attempt: number; runs: { builder: string | null }; mergeHead?: string }
+export interface TicketState { ticket: string; claimedAt: string; phase: Phase; phaseStartedAt: string; attempt: number; runs: { builder: string | null }; signOff: "Auto" | "Jack"; mergeHead?: string }
 export interface RunView { id: string; role: string; createdAt: string; started: boolean; ended: boolean; merged: boolean; pushed: boolean; phaseEvent: MarkerPhase | null }
 export interface PackView { round: number; head: string; base: string }
 export interface VerdictView { scope: "task" | "ticket"; result: "clean" | "findings"; head: string }
@@ -27,7 +28,7 @@ export type Action =
   | { kind: "attention"; cause: string; attKind: "unknown" | "failed" }
   | { kind: "move"; to: Phase; proof: string; attempt?: number; builder?: string; head?: string }
   | { kind: "marker"; phase: MarkerPhase; run: string }
-  | { kind: "order"; order: "merge" | "restart"; head: string }
+  | { kind: "order"; order: OrderKind; head: string }
   | { kind: "status"; status: string }
   | { kind: "retry"; item: string; run: string }
   | { kind: "adopt"; run: string; items: string[] };

@@ -3,11 +3,12 @@ import { classOfCause } from "./causes.ts";
 import type { Git } from "./gitx.ts";
 import { readMainConfig } from "./guardrails.ts";
 import { TICKET_KEY } from "../ticket-key.ts";
+import { readPhaseState } from "./phase-state.ts";
 import { DEFAULT_PROTECTED, touchedProtected } from "./protected-paths.ts";
 import { readApproval, uncoveredHits } from "./director/authority-backstop.ts";
 
 export interface GateDeps { git: Git; repo: string; dir: string; now: () => Date }
-type Code = "bad-key" | "config" | "no-branch" | "no-commits" | "protected-path" | "authority-path";
+type Code = "bad-key" | "sign-off" | "config" | "no-branch" | "no-commits" | "protected-path" | "authority-path";
 export type GateResult = { go: true } | { go: false; code: Code; reason: string };
 
 const firstLine = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split("\n")[0];
@@ -16,6 +17,13 @@ const firstLine = (e: unknown): string => (e instanceof Error ? e.message : Stri
 export function runMergeGate(d: GateDeps, ticket: string): GateResult {
   // The key is checked first: a bad key is never written to attention.
   if (!TICKET_KEY.test(ticket)) return { go: false, code: "bad-key", reason: `"${ticket}" is not a ticket key` };
+  // While the factory holds the ticket, only a clear Sign-off Auto merges. No attention item: waiting for Jack is the normal end.
+  // The awaiting-jack release clears the lock, so the merge after Jack's yes passes here.
+  const lock = readPhaseState(d.dir);
+  if (lock.kind === "corrupt") return { go: false, code: "sign-off", reason: "cannot read the Sign-off: lock.json is corrupt" };
+  if (lock.kind === "ok" && lock.state.ticket === ticket && lock.state.signOff !== "Auto") {
+    return { go: false, code: "sign-off", reason: "Jack sees the work before the merge; release the ticket as awaiting-jack" };
+  }
   const refuse = (code: Code, reason: string): GateResult => {
     const iso = d.now().toISOString();
     appendOpen(d.dir, { ticket, run: ticket, kind: "refused", cause: `merge-refused: ${reason}`, causeClass: classOfCause("merge-refused"), retryEligible: false, since: iso, ts: iso });

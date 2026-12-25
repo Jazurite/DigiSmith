@@ -26,6 +26,26 @@ vi.mock("node:fs", async (importOriginal) => {
 const tmp = () => mkdtempSync(join(tmpdir(), "nw-state-"));
 const base = { ticket: "DGS-1", taskId: "t1", claimedAt: "2026-10-21T00:00:00.000Z", order: "o.md", scanId: "s1" };
 
+describe("phase state signOff", () => {
+  it("reads Auto and Jack; absent means Jack, so an old lock never merges alone; anything else is corrupt", () => {
+    const d = mkdtempSync(join(tmpdir(), "nw-ps-"));
+    const put = (o: object) => writeFileSync(join(d, "lock.json"), JSON.stringify({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", ...o }));
+    put({ signOff: "Auto" });
+    expect(readPhaseState(d)).toMatchObject({ kind: "ok", state: { signOff: "Auto" } });
+    put({ signOff: "Jack" });
+    expect(readPhaseState(d)).toMatchObject({ kind: "ok", state: { signOff: "Jack" } });
+    put({});
+    expect(readPhaseState(d)).toMatchObject({ kind: "ok", state: { signOff: "Jack" } });
+    for (const bad of [null, "auto", 1]) { put({ signOff: bad }); expect(readPhaseState(d)).toEqual({ kind: "corrupt" }); }
+  });
+  it("a phase write keeps the sign-off", () => {
+    const d = mkdtempSync(join(tmpdir(), "nw-ps-"));
+    writeFileSync(join(d, "lock.json"), JSON.stringify({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", signOff: "Auto" }));
+    writePhaseState(d, { phase: "building" });
+    expect(readPhaseState(d)).toMatchObject({ kind: "ok", state: { phase: "building", signOff: "Auto" } });
+  });
+});
+
 describe("phase state mergeHead", () => {
   it("F7: reads mergeHead; absent is fine; a non-string is corrupt", () => {
     const d = tmp();
@@ -46,7 +66,7 @@ describe("phase state", () => {
     const d = tmp();
     writeFileSync(join(d, "lock.json"), JSON.stringify(base));
     expect(readPhaseState(d)).toEqual({ kind: "ok", state: {
-      ticket: "DGS-1", claimedAt: base.claimedAt, phase: "claimed", phaseStartedAt: base.claimedAt, attempt: 1, runs: { builder: null } } });
+      ticket: "DGS-1", claimedAt: base.claimedAt, phase: "claimed", phaseStartedAt: base.claimedAt, attempt: 1, runs: { builder: null }, signOff: "Jack" } });
   });
   it("garbage, or a bad ticket key, reads as corrupt", () => {
     const d = tmp();

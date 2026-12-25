@@ -1,6 +1,6 @@
 import { adoptUsed, restartsOf, retrySucceeded } from "./journal.ts";
 import { MAX_ATTEMPTS, WORKTREE_GONE } from "./phase-types.ts";
-import type { Action, JournalResults, MarkerPhase, Observations, Phase, TicketState } from "./phase-types.ts";
+import type { Action, JournalResults, MarkerPhase, Observations, OrderKind, Phase, TicketState } from "./phase-types.ts";
 
 const MARKER: Partial<Record<Phase, MarkerPhase>> = { building: "building", review: "review", "merge-ready": "merge" };
 
@@ -34,7 +34,7 @@ function marker(s: TicketState, obs: Observations, j: JournalResults): Action | 
 }
 
 // the journal decides first: open or succeeded holds, uncertain and permanent are notes, retryable or unseen may send
-function order(o: "merge" | "restart", s: TicketState, obs: Observations, j: JournalResults, head: string | null): Action {
+function order(o: OrderKind, s: TicketState, obs: Observations, j: JournalResults, head: string | null): Action {
   const st = j[keyOf(s, `order-${o}`)];
   if (st === "uncertain") return note(`order-${o}-uncertain`);
   if (st === "permanent") return note(`order-${o}-permanent`, "failed");
@@ -140,13 +140,15 @@ function review(s: TicketState, obs: Observations, j: JournalResults): Action {
 }
 
 function mergeReady(s: TicketState, obs: Observations, j: JournalResults): Action {
-  const m = marker(s, obs, j);
+  // Without a clear Auto mark Jack sees the work before the merge: no merge marker and no merge order.
+  const alone = s.signOff === "Auto";
+  const m = alone ? marker(s, obs, j) : null;
   if (m !== null) return m;
   if (!obs.git.ok) return gitFailed(obs, s.phase);
   const g = obs.git.value;
   if (g.head !== null && g.onOriginMain) return { kind: "move", to: "merged", proof: `${sha7(g.head)} on origin/main` };
   if (obs.runs.ok && obs.runs.value.some((r) => r.id === s.runs.builder && (r.merged || r.pushed))) return note("proof-disagree");
-  return order("merge", s, obs, j, g.head);
+  return order(alone ? "merge" : "await-jack", s, obs, j, g.head);
 }
 
 export function advanceTicket(s: TicketState, obs: Observations, j: JournalResults): Action {

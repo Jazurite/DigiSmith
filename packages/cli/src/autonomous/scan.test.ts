@@ -307,18 +307,26 @@ describe("runScan: walk and claim", () => {
     expect(r).toMatchObject({ outcome: "claimed", claimed: "T1", candidates: 1, skipped: [] });
     expect(tracker.comments).toEqual([]);
   });
-  it("a to do ticket with no Sign-off and no milestone is claimed with Sign-off Auto", async () => {
+  it("a to do ticket with no Sign-off and no milestone is claimed and waits for Jack: only a clear Auto mark merges alone", async () => {
     tracker.add({ id: "t1", key: "DGS-1", signOff: null, milestone: null });
     const r = await runScan(mk());
     expect(r).toMatchObject({ outcome: "claimed", claimed: "DGS-1", skipped: [] });
+    expect(orderText()).toContain("## Sign-off: Jack");
+    expect(readLock(dir)?.signOff).toBe("Jack");
+  });
+  it("an explicit Sign-off Auto goes into the order and the lock", async () => {
+    tracker.add({ id: "t1", key: "DGS-1", signOff: "Auto" });
+    await runScan(mk());
     expect(orderText()).toContain("Sign-off: Auto");
     expect(orderText()).not.toContain("## Sign-off: Jack");
+    expect(readLock(dir)?.signOff).toBe("Auto");
   });
-  it("an explicit Sign-off Jack is claimed and its order stops at acceptance", async () => {
+  it("an explicit Sign-off Jack is claimed and its order stops before the merge", async () => {
     tracker.add({ id: "t1", key: "DGS-1", signOff: "Jack" });
     const r = await runScan(mk());
     expect(r).toMatchObject({ outcome: "claimed", claimed: "DGS-1" });
     expect(orderText()).toContain("## Sign-off: Jack");
+    expect(readLock(dir)?.signOff).toBe("Jack");
   });
   it("a Manual ticket ranked first does not stop the Autonomous one; only Autonomous counts as a candidate", async () => {
     tracker.add({ id: "t1", key: "DGS-1", priority: 1, mode: "Manual" });

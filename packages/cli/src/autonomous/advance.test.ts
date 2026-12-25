@@ -6,7 +6,7 @@ const ok = <T>(value: T): Obs<T> => ({ ok: true, value });
 const bad = (error = "boom"): Obs<never> => ({ ok: false, error });
 const S = (o: Partial<TicketState> = {}): TicketState => ({
   ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", phase: "claimed", phaseStartedAt: "2026-10-21T00:00:00.000Z",
-  attempt: 1, runs: { builder: "builder-1" }, ...o });
+  attempt: 1, runs: { builder: "builder-1" }, signOff: "Auto", ...o });
 const run = (o: Partial<RunView> = {}): RunView => ({
   id: "builder-1", role: "builder", createdAt: "2026-10-21T00:01:00.000Z", started: true, ended: false,
   merged: false, pushed: false, phaseEvent: null, ...o });
@@ -115,6 +115,15 @@ describe("merge-ready", () => {
   });
   it("a failed git observation gives a note", () => {
     expect(advanceTicket(s, O({ ...m, git: bad() }), J)).toEqual({ kind: "attention", cause: "obs-git-failed", attKind: "unknown" });
+  });
+  it("a Jack ticket gets no merge order and no merge marker, only one order to wait for him", () => {
+    const j = S({ phase: "merge-ready", signOff: "Jack" });
+    for (const o of [O(), O(m)]) expect(advanceTicket(j, o, J)).toEqual({ kind: "order", order: "await-jack", head: "aaaaaaa1" });
+    expect(advanceTicket(j, O(m), { "DGS-1:merge-ready:1:order-await-jack": "succeeded" })).toEqual({ kind: "wait", reason: "order-await-jack-sent" });
+  });
+  it("a Jack ticket that is on origin/main still moves to merged", () => {
+    const o = O({ git: ok({ head: "aaaaaaa1", base: "bbbbbbb1", onOriginMain: true }) });
+    expect(advanceTicket(S({ phase: "merge-ready", signOff: "Jack" }), o, J)).toMatchObject({ kind: "move", to: "merged" });
   });
   it("orders the merge once", () => {
     expect(advanceTicket(s, O(m), J)).toEqual({ kind: "order", order: "merge", head: "aaaaaaa1" });

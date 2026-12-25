@@ -9,7 +9,7 @@ import type { Observations, Obs, TicketState } from "./phase-types.ts";
 const T = new Date("2026-10-21T03:00:00.000Z");
 const tmp = () => mkdtempSync(join(tmpdir(), "nw-rec-"));
 const ok = <T2>(value: T2): Obs<T2> => ({ ok: true, value });
-const state = (phase: TicketState["phase"] = "merge-ready"): TicketState => ({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", phase, phaseStartedAt: "2026-10-21T00:00:00.000Z", attempt: 1, runs: { builder: "builder-1" } });
+const state = (phase: TicketState["phase"] = "merge-ready"): TicketState => ({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", phase, phaseStartedAt: "2026-10-21T00:00:00.000Z", attempt: 1, runs: { builder: "builder-1" }, signOff: "Auto" });
 const O = (o: Partial<Observations> = {}): Observations => ({
   runs: ok([{ id: "builder-1", role: "builder", createdAt: "x", started: true, ended: false, merged: false, pushed: false, phaseEvent: "merge" as const }]),
   packs: ok([]), verdicts: ok([]), git: ok({ head: "aaaaaaa1", base: "bbbbbbb1", onOriginMain: false }),
@@ -31,6 +31,13 @@ describe("reconcile", () => {
     expect(notes).toEqual([{ ticket: "DGS-1", cause: "journal-uncertain-order-merge" }]);
     const again = reconcile({ dir: d, now: T, state: state(), obs: O() });
     expect(again).toHaveLength(1); expect(resultsOf(d)[k]).toBe("uncertain");
+  });
+  it("an await-jack order cut off by a crash becomes uncertain, with a note, and is never sent twice", () => {
+    const d = tmp(); const k = open(d, "order-await-jack");
+    const s = { ...state(), signOff: "Jack" as const };
+    for (let i = 0; i < 2; i++) expect(reconcile({ dir: d, now: T, state: s, obs: O() })).toEqual([{ ticket: "DGS-1", cause: "journal-uncertain-order-await-jack" }]);
+    expect(resultsOf(d)[k]).toBe("uncertain");
+    expect(readJournal(d).at(-1)).toMatchObject({ note: "awaiting-jack release not seen" });
   });
   it("an uncertain merge order is settled succeeded once git shows it", () => {
     const d = tmp(); const k = open(d, "order-merge"); settle(d, T, k, "uncertain");

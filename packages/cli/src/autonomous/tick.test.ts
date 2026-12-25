@@ -71,6 +71,16 @@ describe("runTick", () => {
     expect(w.markers.map((m) => m[1])).toEqual(["building", "review", "merge"]);
     expect(Object.values(resultsOf(d)).every((s) => s === "succeeded")).toBe(true);
   });
+  it.each(["Jack", undefined] as const)("Sign-off %s: a clean ticket gets one order to wait for Jack, never a merge order or a merge marker", async (signOff) => {
+    const d = tmp(); const w = makeWorld(); writeLock(d, { phase: "review", runs: { builder: "builder-1" }, signOff });
+    w.packs = [{ round: 1, head: "aaaaaaa1", base: "bbbbbbb1" }];
+    w.verdicts = [{ scope: "ticket", result: "clean", head: "aaaaaaa1" }];
+    for (let i = 0; i < 6; i++) await runTick(deps(d, w));
+    expect(phase(d)).toBe("merge-ready");
+    expect(w.prompts).toHaveLength(1);
+    expect(w.prompts[0]).toContain("do not merge");
+    expect(w.markers.map((m) => m[1])).not.toContain("merge");
+  });
   it("a typed conductor input box: no prompt, no note", async () => {
     const d = tmp(); const w = makeWorld(); writeLock(d, { phase: "merge-ready", runs: { builder: "builder-1" } });
     w.runs[0].phaseEvent = "merge"; w.herdr.input = "typed";

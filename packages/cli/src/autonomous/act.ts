@@ -2,7 +2,7 @@ import { appendAttention, appendResolved } from "./attention-write.ts";
 import { plan, retryItemOf, settle } from "./journal.ts";
 import { writePhaseState } from "./phase-state.ts";
 import { TICKET_RE } from "./phase-types.ts";
-import type { Action, MarkerPhase, SettleResult, TicketState } from "./phase-types.ts";
+import type { Action, MarkerPhase, OrderKind, SettleResult, TicketState } from "./phase-types.ts";
 
 export class PromptError extends Error {
   readonly delivered: "no" | "maybe";
@@ -14,10 +14,11 @@ export class PromptError extends Error {
 
 export const ORDER_TEXTS = {
   merge: (t: string) => `${t}: run dg autonomous merge-gate --ticket ${t} first; merge per hooks 01-03 only if it prints go, then, in the main checkout, run dg autonomous release --ticket ${t} --result merged --commit $(git rev-parse HEAD)`,
+  "await-jack": (t: string) => `${t}: the review is clean; do not merge, Jack sees the work first; finish steps 3 and 4 of your order: write report.html, keep the branch and the worktree, then run dg autonomous release --ticket ${t} --result awaiting-jack --reason "<what is there now, the test result, how to see it working>"`,
   restart: (t: string) => `${t}: restart the builder, its pane is gone; before any teardown run dg salvage --ticket ${t}, and if it fails stop and tell Jack`,
 };
 
-export function orderText(order: "merge" | "restart", ticket: string, _attempt: number): string {
+export function orderText(order: OrderKind, ticket: string, _attempt: number): string {
   if (!TICKET_RE.test(ticket)) throw new Error(`not a ticket key: ${ticket}`);
   const text = Object.hasOwn(ORDER_TEXTS, order) ? ORDER_TEXTS[order] : undefined;
   if (text === undefined) throw new Error(`unknown order: ${String(order)}`);
@@ -62,7 +63,7 @@ export async function act(d: ActDeps, state: TicketState, a: Action): Promise<{ 
   const retry = (): SettleResult => "retryable";
 
   // Build the text before any journal line: a bad key sends nothing, so it is refused, not uncertain.
-  const textFor = (order: "merge" | "restart"): string | null => {
+  const textFor = (order: OrderKind): string | null => {
     try {
       return orderText(order, state.ticket, state.attempt);
     } catch (e) {

@@ -12,7 +12,7 @@ import type { TicketState } from "./phase-types.ts";
 
 const T = new Date("2026-10-21T04:00:00.000Z");
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), "nw-act-")); writeLock(d, { phase: "merge-ready", runs: { builder: "builder-1" } }); return d; };
-const state = (o: Partial<TicketState> = {}): TicketState => ({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", phase: "merge-ready", phaseStartedAt: "x", attempt: 1, runs: { builder: "builder-1" }, ...o });
+const state = (o: Partial<TicketState> = {}): TicketState => ({ ticket: "DGS-1", claimedAt: "2026-10-21T00:00:00.000Z", phase: "merge-ready", phaseStartedAt: "x", attempt: 1, runs: { builder: "builder-1" }, signOff: "Auto", ...o });
 const deps = (dir: string, o: Partial<ActDeps> = {}): ActDeps & { sent: string[] } => {
   const sent: string[] = [];
   return { dir, now: () => T, prompt: async (t) => { sent.push(t); }, writeMarker: async () => {}, setStatus: async () => {}, sent, ...o };
@@ -26,8 +26,16 @@ describe("orderText", () => {
     expect(orderText("merge", "DGS-1", 1)).toBe("DGS-1: run dg autonomous merge-gate --ticket DGS-1 first; merge per hooks 01-03 only if it prints go, then, in the main checkout, run dg autonomous release --ticket DGS-1 --result merged --commit $(git rev-parse HEAD)");
     expect(orderText("restart", "DGS-1", 1)).toBe("DGS-1: restart the builder, its pane is gone; before any teardown run dg salvage --ticket DGS-1, and if it fails stop and tell Jack");
   });
-  it("F12: has exactly the merge and restart forms; fix is refused", () => {
-    expect(Object.keys(ORDER_TEXTS).sort()).toEqual(["merge", "restart"]);
+  it("the await-jack order forbids the merge and releases as awaiting-jack", () => {
+    const t = orderText("await-jack", "DGS-1", 1);
+    expect(t).toContain("do not merge");
+    expect(t).toContain("dg autonomous release --ticket DGS-1 --result awaiting-jack");
+    expect(t).toContain("steps 3 and 4 of your order: write report.html");
+    expect(t).not.toContain("merge-gate");
+    expect(t).not.toContain("--result merged");
+  });
+  it("F12: has exactly the merge, await-jack and restart forms; fix is refused", () => {
+    expect(Object.keys(ORDER_TEXTS).sort()).toEqual(["await-jack", "merge", "restart"]);
     // @ts-expect-error "fix" is not an order any more
     expect(() => orderText("fix", "DGS-1", 2)).toThrow(/unknown order/);
   });

@@ -26,6 +26,7 @@ export function readPhaseState(dir: string): StateRead {
   const runs = (raw.runs ?? {}) as { builder?: unknown };
   if (runs.builder !== undefined && runs.builder !== null && typeof runs.builder !== "string") return { kind: "corrupt" };
   if (raw.mergeHead !== undefined && !(typeof raw.mergeHead === "string" && raw.mergeHead !== "")) return { kind: "corrupt" };
+  if (raw.signOff !== undefined && raw.signOff !== "Auto" && raw.signOff !== "Jack") return { kind: "corrupt" };
   return { kind: "ok", state: {
     ticket: raw.ticket,
     claimedAt: raw.claimedAt,
@@ -33,6 +34,8 @@ export function readPhaseState(dir: string): StateRead {
     phaseStartedAt: raw.phaseStartedAt === undefined ? raw.claimedAt : (raw.phaseStartedAt as string),
     attempt: raw.attempt === undefined ? 1 : (raw.attempt as number),
     runs: { builder: typeof runs.builder === "string" ? runs.builder : null },
+    // A lock without the mark waits for Jack: only a clear Auto merges without him.
+    signOff: raw.signOff === "Auto" ? "Auto" : "Jack",
     ...(typeof raw.mergeHead === "string" ? { mergeHead: raw.mergeHead } : {}),
   } };
 }

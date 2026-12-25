@@ -50,6 +50,24 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+describe("runMergeGate: Sign-off", () => {
+  const lock = (o: object, ticket = "DGS-9") => { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, "lock.json"), JSON.stringify({ ticket, claimedAt: "2026-10-22T00:00:00.000Z", ...o })); };
+  beforeEach(() => { setup("profile: x\n"); branch(); commit("src/a.ts"); });
+  it.each([{ signOff: "Jack" }, {}, { signOff: "auto" }])("refuses while the factory holds %j, and opens no attention item", (o) => {
+    lock(o);
+    expect(gate()).toMatchObject({ go: false, code: "sign-off" });
+    expect(existsSync(attentionFile(dir))).toBe(false);
+  });
+  it("Auto is go; so is a ticket the factory no longer holds (after Jack's yes)", () => {
+    lock({ signOff: "Auto" });
+    expect(gate()).toEqual({ go: true });
+    lock({ signOff: "Jack" }, "DGS-8");
+    expect(gate()).toEqual({ go: true });
+    rmSync(join(dir, "lock.json"));
+    expect(gate()).toEqual({ go: true });
+  });
+});
+
 describe("runMergeGate", () => {
   it("(a) a normal commit is go and writes nothing", () => {
     setup("profile: x\n");

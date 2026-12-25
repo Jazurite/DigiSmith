@@ -30,6 +30,6 @@ export function fakeObservers(w: World): Observers {
 export function writeLock(dir: string, o: Partial<TicketState> & { phase?: string } = {}): void {
   writeFileSync(join(dir, "lock.json"), JSON.stringify({
     ticket: "DGS-1", taskId: "t1", claimedAt: "2026-10-21T00:00:00.000Z", order: "o.md", scanId: "s1",
-    phase: "claimed", phaseStartedAt: "2026-10-21T00:00:00.000Z", attempt: 1, runs: { builder: null }, ...o,
+    phase: "claimed", phaseStartedAt: "2026-10-21T00:00:00.000Z", attempt: 1, runs: { builder: null }, signOff: "Auto", ...o,
   }));
 }

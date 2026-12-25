@@ -358,6 +358,13 @@ describe("runRelease: unknown items close by rule", () => {
     await runRelease(mk(), { ticket: "DGS-1", result });
     expect(readOpen(dir).some((i) => i.id === "builder-9.unknown.0")).toBe(true);
   });
+  it("awaiting-jack closes the item about its own order, no other", async () => {
+    acquireLock(dir, lock());
+    seedUnknown("builder-9", "DGS-1", "journal-uncertain-order-await-jack");
+    seedUnknown("builder-8", "DGS-1");
+    await runRelease(mk(), { ticket: "DGS-1", result: "awaiting-jack" });
+    expect(readOpen(dir).map((i) => i.id)).toEqual(["builder-8.unknown.0"]);
+  });
   it("no lock, merged: the ticket's unknown item closes as controller", async () => {
     seedUnknown("builder-9", "DGS-1");
     seedUnknown("builder-8", "DGS-2");
