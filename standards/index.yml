@@ -31,6 +31,8 @@ global:
 scripture:
   initiation:
     description: How every agent gets its Identity Card, who drafts and approves it, and what an agent may do before it has one
+  life-cycle:
+    description: The seven steps from request to release, the three gates where Jack decides, and where the work goes when something changes
   model-fallback:
     description: What to do when a model, coding tool, seat or coordinator fails mid-task, and what to ask Jack before any switch
   model-scoreboard:

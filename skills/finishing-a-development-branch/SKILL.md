@@ -103,7 +103,8 @@ Then:
   menu** → skip Step 4's menu entirely. Announce the saved default plainly:
   *"Using saved default for this repo: `<merge locally|Push+PR>`. Say 'show
   the menu' to override once."* Then act exactly as if that option had just
-  been chosen at Step 4 — proceed straight to Step 5's matching option. Step
+  been chosen at Step 4 — proceed straight to Step 5's matching option. A
+  saved `merge_locally` still stops at the merge gate of Option 1. Step
   4.5's follow-up never fires here — it exists only for a fresh answer at
   Step 4, not a reused saved one.
 - **A one-off override present** → skip Step 4's menu, proceed straight to
@@ -175,6 +176,30 @@ Then continue to Step 5 exactly as written.
 ## Step 5: Execute Choice
 
 ### Option 1: Merge Locally
+
+#### Merge gate
+
+Your human partner sees the finished work before it is merged. Every route into Option 1 passes this gate, before any command below.
+
+1. **Show the work:** what was asked, what is there now, the test result, and how to see it working (a preview, a page, a command with its
+   output, or `report.html`). Name what is not done or not checked.
+2. **Ask** in one sentence whether it may be merged into `<base-branch>`, then stop and wait.
+
+A saved `finish_option` is not that yes: it says how to integrate, not that the work is accepted. An answer that your human partner gave
+before seeing this result is not that yes either. When they have already seen this exact result and said to merge it, do not ask again.
+
+- **Yes:** go on with the merge. If the work changes after the yes in more than a clean merge with `<base-branch>`, show it and ask again.
+- **No:** merge nothing. Leave the branch and the worktree in place. `<digismith-root>/standards/scripture/life-cycle.md`
+  (`<digismith-root>` is two levels up from this skill's base directory) says where the work goes: a small change is fixed here, a
+  structural one goes back to Design or Shape. Then show the new result at this gate.
+- **You are a worker started with a brief:** print `STOP: merge-approval <feature-branch>` on a line of its own, with what step 1 asks for,
+  and wait. Your parent passes on the answer.
+- **Nobody is there to answer:** do not merge. Keep the branch and report that it waits for approval.
+
+**Only a ticket that is marked Sign-off Auto skips this gate.** The mark is the ticket's Sign-off field, the `Sign-off:` line of the order,
+or the Sign-off line of the approved pitch. A Refiner's proposal is not a mark. No mark, no ticket, or a mark you cannot read: stop at the gate.
+
+#### Merge
 
 Resolve this repo's `ssh_key` preference once, before running any command
 below: invoke `digismith:preferences`' `get` operation for key `ssh_key`.
@@ -548,7 +573,7 @@ end-of-ticket cleanup round, and decides whether to clear this session using the
 
 Steps 3.5/4.5 can skip this menu entirely when a `finish_option`
 preference is already saved for the repo — see those steps for the full
-logic.
+logic. They never skip the merge gate of Option 1.
 
 Step 7 (after Options 1/2 only, and not in a worker started with a brief) hands off to
 `digismith:handoff`, which owns the `clear_context` preference.
@@ -559,6 +584,7 @@ Step 7 (after Options 1/2 only, and not in a worker started with a brief) hands 
 |--------|---------|
 | "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run only proves the tree it ran on. |
 | "They obviously want it merged" | Integration is your human partner's decision. Present the menu and wait. |
+| "The saved default is merge locally, so I can merge" | The default picks the option. The merge gate still needs a yes to this result. |
 | "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
