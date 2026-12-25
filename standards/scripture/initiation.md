@@ -1,0 +1,36 @@
+# Initiation: how an agent gets its Identity Card
+
+Approved by Jack, 2026-12-25. Every agent has an Identity Card (IC). Whoever starts the agent defines the card.
+
+| Who starts it | Who drafts the card | Who approves it |
+|---|---|---|
+| Jack opens a session | The session, from Jack's own words | Jack |
+| A session starts another full session | The session that starts it, in the brief | Jack |
+| A superior starts a worker or another floor agent | The superior | The superior |
+
+## A new session
+
+1. Jack says what is needed.
+2. The session drafts its name, project, purpose and scope. It asks only what is unclear.
+3. Jack says yes, or corrects it. Another session cannot say yes for Jack.
+4. The session creates the card with `scripts/identity-cli.ts write`, then starts the work.
+
+Until the card exists, the session may read and answer. It does not change files, give orders or start agents.
+When nobody is there to answer (a scheduled run), it does the given task only, and its report says that the card is missing.
+
+## A floor agent
+
+1. The superior sets the card when it starts the agent: `DIGISMITH_ROLE`, `DIGISMITH_ID`, `DIGISMITH_PROJECT`, `DIGISMITH_UNDER`,
+   `DIGISMITH_MANDATE` (the order), `DIGISMITH_CREATED_BY`, `DIGISMITH_PURPOSE` and `DIGISMITH_SCOPE` (one line, at most 300 characters).
+2. The scope stays inside the superior's own scope.
+3. The agent never writes or changes its own card.
+4. No purpose and scope, no work: when neither the card, the order, the brief nor the role skill gives them, the agent stops and asks its superior.
+
+A helper inside a session (a subagent) gets its purpose and scope in its prompt, not in a card file.
+
+## Purpose and scope
+
+- **Purpose:** why the agent exists, in one line.
+- **Scope:** what it does and what it leaves alone, in one line.
+- Before any work, the agent checks it against both. When the work does not fit, it does not do it: it tells its superior, or the session
+  that owns that work.

@@ -166,6 +166,8 @@ describe("identity-cli", () => {
     expect(cli(args, env, say)).toBe(1);
     expect(cli([...args, "--purpose", "P", "--scope", "S", "--session", "local_a1"], env, say)).toBe(0);
     expect(readIdentity("finance-maestro", env)).toMatchObject({ session: "local_a1", conductors: [], state: path.join(depot, "sessions/Shop/maestros/finance-maestro/note.md") });
+    // two apostrophes in single quotes split the value: refuse it, never save half a sentence
+    expect(cli([...args, "--id", "b", "--purpose", "Keep Jacks", "and", "Janes cards", "--scope", "S", "--session", "local_b1"], env, say)).toBe(1);
     expect(cli(["resolve", "--session", "local_a1"], env, say)).toBe(0);
     expect(out.at(-1)).toBe("finance-maestro");
   });

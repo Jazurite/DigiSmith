@@ -202,16 +202,17 @@ describe("startHook identity branch (DGS-411)", () => {
     expect(r.reason).toContain("digismith-maestro, second-maestro");
     expect(listCards("DigiSmith", { env: bare() })).toHaveLength(0);
   });
-  it("inside herdr, or with DIGISMITH_ROLE set, the identity branch stays silent", () => {
+  it("inside herdr, or with DIGISMITH_ROLE set, a session never takes the folder's identity", () => {
     writeIdentity(record(), bare());
-    expect(startHook({ session_id: "d1", cwd: repo }, { ...bare(), HERDR_PANE_ID: "w2:p1" }).context).toBeUndefined();
+    expect(startHook({ session_id: "d1", cwd: repo }, { ...bare(), HERDR_PANE_ID: "w2:p1" }).identity).toBeUndefined();
     expect(startHook({ session_id: "d1", cwd: repo }, { ...bare(), DIGISMITH_ROLE: "bogus" }).wrote).toBe(false);
   });
-  it("env sessions are unchanged and print no context", () => {
+  it("an env session gets its superior's card, not the folder's identity", () => {
     writeIdentity(record(), bare());
     const r = startHook(ev("w1", { cwd: repo }), env, { now: T0 });
     expect(r.wrote).toBe(true);
-    expect(r.context).toBeUndefined();
+    expect(r.identity).toBeUndefined();
+    expect(r.context).not.toContain("DigiSmith Maestro");
     expect(findCardBySession("w1", "DigiSmith", env)!.card.role).toBe("worker");
   });
   it("no record, an unrelated folder, a broken record: no card, no throw", () => {
@@ -221,6 +222,50 @@ describe("startHook identity branch (DGS-411)", () => {
     expect(startHook({ session_id: "d1", cwd: repo }, bare()).wrote).toBe(false);
     expect(startHook({ session_id: "d1", cwd: "/nonexistent/dir" }, bare()).wrote).toBe(false);
     expect(startHook({ session_id: "d1" }, bare()).wrote).toBe(false);
+  });
+  describe("a floor agent's card is defined by its superior", () => {
+    it("prints purpose, scope, order and superior, again after a resume, and stores them", () => {
+      const e = { ...env, DIGISMITH_PURPOSE: "Fix the login bug.", DIGISMITH_SCOPE: "Login only. Not: the design." };
+      for (const source of ["startup", "resume"]) {
+        const c = startHook(ev("w1", { source }), e, { now: T0 }).context!;
+        for (const t of ["role worker", "under dsm-conductor-01", "Order: orders/x.md", "Purpose: Fix the login bug.", "Scope: Login only.", "Never change your own card"]) expect(c).toContain(t);
+        expect(c).not.toContain("ask dsm-conductor-01 before");
+        expect(c).not.toContain("initiation");
+      }
+      expect(findCardBySession("w1", "DigiSmith", env)!.card).toMatchObject({ purpose: "Fix the login bug.", scope: "Login only. Not: the design." });
+    });
+    it("without purpose or scope it must take them from its order or ask its superior; the card is still written", () => {
+      const r = startHook(ev("w1"), { ...env, DIGISMITH_PURPOSE: "P" }, { now: T0 });
+      expect(r.wrote).toBe(true);
+      expect(r.context).toContain("ask dsm-conductor-01 before you start work");
+    });
+    it("without a card, or with an invalid one, it is told to ask, never to do the initiation itself", () => {
+      const none = startHook(ev("w1"), { ...bare(), HERDR_PANE_ID: "w2:p1" }, { now: T0 }).context!;
+      expect(none).toContain("without an Identity Card");
+      expect(none).not.toContain("identity-cli");
+      const bad = startHook(ev("w2"), { ...env, DIGISMITH_MANDATE: undefined }, { now: T0 });
+      expect(bad).toMatchObject({ wrote: false, context: expect.stringContaining("mandate: required for role worker") });
+      const twoLines = startHook(ev("w3"), { ...env, DIGISMITH_PURPOSE: "P", DIGISMITH_SCOPE: "Login\nonly" }, { now: T0 });
+      expect(twoLines).toMatchObject({ wrote: false, context: expect.stringContaining("Scope: Login only") });
+    });
+    it("an agent whose role skill is its brief (the Director) has something to work from", () => {
+      expect(startHook(ev("w1"), { ...bare(), HERDR_PANE_ID: "w2:p1" }, { now: T0 }).context).toContain("your role skill (for example the Director's)");
+    });
+    it("a refiner gets a card", () => {
+      const r = startHook(ev("w1"), { ...env, DIGISMITH_ROLE: "refiner" }, { now: T0 });
+      expect(r).toMatchObject({ wrote: true, context: expect.stringContaining("role refiner") });
+    });
+    it("a claude started inside a floor agent gets no card and no text", async () => {
+      const kid = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: "1" } });
+      try {
+        await new Promise((r) => kid.once("spawn", r));
+        const r = startHook(ev("w5"), { ...env, CLAUDE_PID: String(kid.pid) }, { now: T0 });
+        expect(r.wrote).toBe(false);
+        expect(r.context).toBeUndefined();
+      } finally {
+        kid.kill();
+      }
+    });
   });
   describe("one card per Desktop session", () => {
     const desk = (id: string) => ({ ...bare(), CLAUDE_CODE_ENTRYPOINT: "claude-desktop", CLAUDE_CODE_HOST_SESSION_ID: id });
@@ -252,6 +297,7 @@ describe("startHook identity branch (DGS-411)", () => {
       expect(r.context).toContain("has no Identity Card");
       expect(r.context).toContain("bad.yml");
       expect(r.context).toContain("--session local_x");
+      for (const t of ["Do the initiation", "Only Jack can approve", `--folder '${repo}'`, "you may read and answer", "scheduled run"]) expect(r.context).toContain(t);
     });
     it("a card made while the session runs replaces the folder card at the next event, once", () => {
       writeIdentity(record(), bare());
@@ -346,9 +392,9 @@ describe("startHook identity branch (DGS-411)", () => {
       writeIdentity(record(), bare());
       writeCache();
       const w = startHook(ev("w9", { cwd: repo }), env, { now: T0 });
-      expect(w.context).toBeUndefined();
+      expect(w.context).not.toContain("Guide index");
       const c = startHook(ev("c9", { cwd: repo }), { ...env, DIGISMITH_ROLE: "conductor", DIGISMITH_ID: "c-1" }, { now: T0 });
-      expect(c.context).toBeUndefined();
+      expect(c.context).not.toContain("Guide index");
       expect(vi.mocked(readGuideIndexBlock)).not.toHaveBeenCalled();
     });
     it("when the guide block throws, the identity context is returned unchanged", () => {

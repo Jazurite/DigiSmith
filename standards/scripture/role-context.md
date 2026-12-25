@@ -12,5 +12,6 @@ Approved by Jack, 2026-12-23. For the coordinator, when it writes the prompt of 
 | Judge, only in the Laboratory | Brief, scoring guide, versions in random order | Names, prices, times, history | Always new |
 
 - **Give every role the first brief word for word,** never a summary.
+- **Give every role its purpose and its scope,** one line each (see `initiation.md`).
 - **Give a reviewer facts, not claims.**
 - Laboratory hypotheses H10 and H18 test this page.

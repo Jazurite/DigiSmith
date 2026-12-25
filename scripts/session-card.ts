@@ -5,7 +5,7 @@ import { depotDir } from "./depot-dir.ts";
 
 export { depotDir };
 
-export const ROLES = ["maestro", "conductor", "worker", "scout", "researcher", "reviewer", "observer"] as const;
+export const ROLES = ["maestro", "director", "conductor", "worker", "scout", "researcher", "reviewer", "refiner", "observer"] as const;
 export const STATUSES = ["open", "closed", "lost"] as const;
 export type Role = (typeof ROLES)[number];
 export type Status = (typeof STATUSES)[number];
@@ -18,6 +18,10 @@ export type SessionCard = {
   under?: string;
   domain: string;
   mandate?: string;
+  /** Why the agent exists; its superior sets it. */
+  purpose?: string;
+  /** What it does and what it leaves alone; its superior sets it. */
+  scope?: string;
   state?: string;
   reviewer_type?: "task" | "ticket";
   seat?: string;
@@ -35,7 +39,7 @@ export type CardRef = { project: string; id: string; session: string };
 
 // Field order is the file order.
 const FIELDS = [
-  "name", "role", "id", "session", "under", "domain", "mandate", "state", "reviewer_type", "seat", "runs_on", "machine",
+  "name", "role", "id", "session", "under", "domain", "mandate", "purpose", "scope", "state", "reviewer_type", "seat", "runs_on", "machine",
   "created_by", "started", "last_seen", "status", "ended", "result",
 ] as const;
 const ALWAYS = ["name", "role", "id", "session", "domain", "runs_on", "created_by", "started", "last_seen", "status"];
@@ -46,11 +50,13 @@ const MAX_RESULT = 200;
 // this is only exported for checks that hold two cards (the sweep).
 export const LEGAL_PARENT_ROLES: Record<Role, readonly Role[]> = {
   maestro: [],
+  director: ["maestro"],
   conductor: ["maestro"],
   worker: ["conductor", "maestro"],
   scout: ["conductor", "maestro", "worker"],
   researcher: ["conductor", "maestro"],
   reviewer: ["conductor", "maestro"],
+  refiner: ["director", "conductor", "maestro"],
   observer: ["conductor", "maestro"],
 };
 
@@ -167,7 +173,7 @@ export function validateCard(input: unknown): { ok: true; card: SessionCard } | 
     if (role === "maestro") {
       if (!present("machine")) errors.push("machine: required for role maestro");
     } else if (present("machine")) errors.push("machine: only a maestro has a machine");
-    if (["conductor", "worker", "scout", "researcher", "reviewer"].includes(role) && !present("mandate")) errors.push(`mandate: required for role ${role}`);
+    if (["conductor", "worker", "scout", "researcher", "reviewer", "refiner"].includes(role) && !present("mandate")) errors.push(`mandate: required for role ${role}`);
     if (["conductor", "maestro"].includes(role) && !present("state")) errors.push(`state: required for role ${role}`);
     if (present("reviewer_type")) {
       if (role !== "reviewer") errors.push("reviewer_type: only a reviewer has a reviewer_type");

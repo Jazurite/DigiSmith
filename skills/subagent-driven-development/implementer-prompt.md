@@ -9,6 +9,10 @@ Subagent (digismith:scripture-build-small or digismith:scripture-build-hard, by 
   prompt: |
     You are implementing Task N: [task name]
 
+    Purpose: [why this task exists, one line]
+    Scope: [what this task changes, and what it leaves alone, one line]
+    When work does not fit both, do not do it: name it in your report.
+
     ## Task Description
 
     Read your task brief first: [BRIEF_FILE]

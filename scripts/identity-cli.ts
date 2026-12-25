@@ -7,10 +7,10 @@ import { resolveMainRoot } from "./lineage-handoff.ts";
 import { findByFolder, findBySession, formatIdentity, listIdentities, nowStamp, readIdentity, writeIdentity } from "./identity.ts";
 
 const USAGE = `identity-cli <command>
-  write --id <id> --name <name> --owner <o> --project <p> --folder <abs path> --conductors <a,b>
+  write --id <id> --name <name> --owner <o> --project <p> --folder <abs path>
         --purpose <why it exists> --scope <what it does, and what it leaves alone>
-        [--session <local_...>] [--reports-to <who>] [--machine <m>] [--state <path>]
-                                            with --session the card is that session's own (--conductors may be ""); validate, then write ~/.digismith-depot/identities/<id>.yml (never overwrites)
+        [--conductors <a,b>] [--session <local_...>] [--reports-to <who>] [--machine <m>] [--state <path>]
+                                            with --session the card is that session's own; without it --conductors is needed; validate, then write ~/.digismith-depot/identities/<id>.yml (never overwrites)
   list                                      one line per record
   show <id>                                 print a record
   resolve --session <local_...>             which record belongs to a session
@@ -22,10 +22,13 @@ export function run(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (
     switch (cmd) {
       case "write": {
         const a = parseArgs(rest);
-        requireArgs(a, ["id", "name", "owner", "project", "folder", "conductors", "purpose", "scope"]);
+        // An unquoted or badly quoted value leaves loose words behind: refuse, or the card would hold half a sentence.
+        const loose = rest.find((x, n) => (n % 2 === 0) !== x.startsWith("--"));
+        if (loose !== undefined || rest.length % 2) throw new Error(`each flag needs exactly one value; check the quotes near: ${loose ?? rest.at(-1)}`);
+        requireArgs(a, ["id", "name", "owner", "project", "folder", "purpose", "scope", ...(a.session ? [] : ["conductors"])]);
         const file = writeIdentity({
           id: a.id, name: a.name, owner: a.owner, project: a.project, folder: a.folder,
-          conductors: a.conductors.split(",").map((x) => x.trim()).filter((x) => x !== ""),
+          conductors: (a.conductors ?? "").split(",").map((x) => x.trim()).filter((x) => x !== ""),
           role: "maestro", machine: a.machine ?? os.hostname().split(".")[0],
           state: a.state ?? (a.session
             ? path.join(depotDir(env), "sessions", a.project, "maestros", a.id, "note.md") // never the folder's shared note

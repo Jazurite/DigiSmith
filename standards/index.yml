@@ -29,6 +29,8 @@ global:
     description: Touch only what the request requires; don't refactor or clean up adjacent code
 
 scripture:
+  initiation:
+    description: How every agent gets its Identity Card, who drafts and approves it, and what an agent may do before it has one
   model-fallback:
     description: What to do when a model, coding tool, seat or coordinator fails mid-task, and what to ask Jack before any switch
   model-scoreboard:
