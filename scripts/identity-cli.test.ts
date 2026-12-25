@@ -8,7 +8,7 @@ let depot: string;
 let env: NodeJS.ProcessEnv;
 let lines: string[];
 const out = (s: string) => lines.push(s);
-const W = ["write", "--id", "digismith-maestro", "--name", "DigiSmith Maestro", "--owner", "jack", "--project", "DigiSmith", "--folder", "/work/DigiSmith", "--conductors", "digismith-conductor"];
+const W = ["write", "--purpose", "Run DigiSmith.", "--scope", "DigiSmith only.", "--id", "digismith-maestro", "--name", "DigiSmith Maestro", "--owner", "jack", "--project", "DigiSmith", "--folder", "/work/DigiSmith", "--conductors", "digismith-conductor"];
 beforeEach(() => {
   depot = fs.mkdtempSync(path.join(os.tmpdir(), "dgs411-cli-"));
   env = { DIGISMITH_DEPOT_DIR: depot };

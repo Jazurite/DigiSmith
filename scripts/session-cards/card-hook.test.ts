@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endHook, readStarterEnv, startHook, touchHook } from "./card-hook.ts";
-import { findCardBySession, listCards } from "./cards.ts";
+import { findCardBySession, listCards, writeCard } from "./cards.ts";
 import { writeIdentity } from "../identity.ts";
 import { main } from "./hook-cli.ts";
 import { buildGuideIndex, readGuideIndexBlock } from "../guides/index-text.ts";
@@ -221,6 +221,81 @@ describe("startHook identity branch (DGS-411)", () => {
     expect(startHook({ session_id: "d1", cwd: repo }, bare()).wrote).toBe(false);
     expect(startHook({ session_id: "d1", cwd: "/nonexistent/dir" }, bare()).wrote).toBe(false);
     expect(startHook({ session_id: "d1" }, bare()).wrote).toBe(false);
+  });
+  describe("one card per Desktop session", () => {
+    const desk = (id: string) => ({ ...bare(), CLAUDE_CODE_ENTRYPOINT: "claude-desktop", CLAUDE_CODE_HOST_SESSION_ID: id });
+    const own = (id: string, session: string) => ({ ...record(), id, name: id, session, purpose: `purpose of ${id}`, scope: `scope of ${id}`, gate_rules: ["ask Jack"] });
+    it("sessions in one folder each get their own card, with purpose and scope, from any cwd", () => {
+      writeIdentity(own("finance", "local_f"), bare());
+      writeIdentity(own("auth", "local_a"), bare());
+      const f = startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 });
+      const a = startHook({ session_id: "c2", cwd: os.tmpdir() }, desk("local_a"), { now: T0 });
+      for (const t of ["You are finance", "Purpose: purpose of finance", "Scope: scope of finance", "- ask Jack", "this session alone"]) expect(f.context).toContain(t);
+      expect(a.context).toContain("You are auth");
+      expect(a.context).not.toContain("finance");
+      expect(startHook({ session_id: "c3", cwd: repo }, desk("local_f"), { now: T0 }).context).toContain("You are finance"); // after a /clear
+    });
+    it("its own card wins over the folder card; a session without one is told so", () => {
+      writeIdentity(record(), bare());
+      writeIdentity(own("finance", "local_f"), bare());
+      expect(startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 }).identity?.id).toBe("finance");
+      const other = startHook({ session_id: "c2", cwd: repo }, desk("local_x"), { now: T0 });
+      expect(other.identity?.id).toBe("digismith-maestro");
+      expect(other.context).toContain("no Identity Card of its own");
+      expect(startHook({ session_id: "c4", cwd: repo }, bare(), { now: T0 }).context).not.toContain("of its own");
+    });
+    it("no card at all: says so, gives the command, and names an unreadable record", () => {
+      fs.mkdirSync(path.join(depot, "identities"), { recursive: true });
+      fs.writeFileSync(path.join(depot, "identities", "bad.yml"), `folder: ${repo}\n`);
+      const r = startHook({ session_id: "c1", cwd: repo }, desk("local_x"), { now: T0 });
+      expect(r.wrote).toBe(false);
+      expect(r.context).toContain("has no Identity Card");
+      expect(r.context).toContain("bad.yml");
+      expect(r.context).toContain("--session local_x");
+    });
+    it("a card made while the session runs replaces the folder card at the next event, once", () => {
+      writeIdentity(record(), bare());
+      startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 });
+      writeIdentity(own("finance", "local_f"), bare());
+      const next = startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 });
+      expect(next).toMatchObject({ wrote: true, identity: { id: "finance" } });
+      expect(listCards("DigiSmith", { scope: "open", env: bare() }).map((c) => c.card.id)).toEqual(["finance"]);
+      expect(startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 }).wrote).toBe(false);
+    });
+    it("its own card is unreadable: says so, keeps the open card, never becomes the folder's Maestro", () => {
+      writeIdentity(record(), bare());
+      const file = writeIdentity(own("finance", "local_f"), bare());
+      startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 });
+      fs.appendFileSync(file, "typo_field: x\n");
+      const r = startHook({ session_id: "c1", cwd: repo }, desk("local_f"), { now: T0 });
+      expect(r).toMatchObject({ wrote: false, context: expect.stringContaining("finance.yml: typo_field") });
+      expect(r.identity).toBeUndefined();
+      expect(listCards("DigiSmith", { scope: "open", env: bare() }).map((c) => c.card.id)).toEqual(["finance"]);
+    });
+    it("the folder card never replaces another open card of the session", () => {
+      const t = "2026-10-13T15:00+07:00";
+      writeCard({ name: "By hand", role: "maestro", id: "by-hand", session: "c1", domain: "DigiSmith", state: "/x/note.md", runs_on: "desktop", machine: "m", created_by: "jack", started: t, last_seen: t, status: "open" } as never, bare());
+      const before = listCards("DigiSmith", { scope: "open", env: bare() }).map((c) => c.card.id);
+      expect(before).toHaveLength(1);
+      writeIdentity(record(), bare());
+      expect(startHook({ session_id: "c1", cwd: repo }, desk("local_x"), { now: T0 }).wrote).toBe(false);
+      expect(listCards("DigiSmith", { scope: "open", env: bare() }).map((c) => c.card.id)).toEqual(before);
+    });
+    it("two folder cards: a Desktop session is told it has no usable card", () => {
+      writeIdentity(record(), bare());
+      writeIdentity({ ...record(), id: "second-maestro" }, bare());
+      expect(startHook({ session_id: "c1", cwd: repo }, desk("local_x"), { now: T0 }).context).toContain("digismith-maestro, second-maestro");
+    });
+    it("a claude started inside the session does not take its card", async () => {
+      writeIdentity(own("finance", "local_f"), bare());
+      const kid = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: "1" } });
+      try {
+        await new Promise((r) => kid.once("spawn", r));
+        expect(startHook({ session_id: "c9", cwd: repo }, { ...desk("local_f"), CLAUDE_PID: String(kid.pid) }, { now: T0 })).toMatchObject({ wrote: false, reason: expect.stringContaining("inside another session") });
+      } finally {
+        kid.kill();
+      }
+    });
   });
   it("the hook CLI main prints the context and never throws", () => {
     writeIdentity(record(), bare());

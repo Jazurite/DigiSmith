@@ -27,7 +27,7 @@ A fact that is not known is `null`, so the field set is always the same.
 ## Automatic runs
 
 SessionStart without DIGISMITH_RUN_ID: a known session_id (resume, compact) appends `started` to its run. A `/clear` (source clear) continues the run of the same claude process (`CLAUDE_PID`) when that run is open or ended with reason `clear`. Otherwise a new run is made.
-The role comes from `roleOf` in `role.ts`, the only role rule (DGS-599 imports it): outside herdr, one identity card for the repo root gives `maestro`, else `other`. Inside herdr the hook writes `other`/`pending` and starts `label-cli.ts` detached; the labeller reads this pane's agent name through `herdr-ws agent list` (3 s timeout) and applies the name table: `*-conductor` conductor, `*-rev*` reviewer, `*scout*`/`*probe*` scout, `<lower-case ticket key>` builder, else other.
+The role comes from `roleOf` in `role.ts`, the only role rule (DGS-599 imports it): outside herdr, an identity card that names this Claude Desktop session (`session: local_...`), else one folder card (no `session`) for the repo root, gives `maestro`, else `other`. Inside herdr the hook writes `other`/`pending` and starts `label-cli.ts` detached; the labeller reads this pane's agent name through `herdr-ws agent list` (3 s timeout) and applies the name table: `*-conductor` conductor, `*-rev*` reviewer, `*scout*`/`*probe*` scout, `<lower-case ticket key>` builder, else other.
 The other hooks find an automatic run through `runs/.index/sessions/<session_id>`. No entry: nothing is written.
 An explicit DIGISMITH_RUN_ID always wins.
 Two env overrides exist for tests: `NIGHTWATCH_HERDR_WS` (path of the herdr-ws program) and `NIGHTWATCH_LABEL_NODE` (node path for the labeller spawn).

@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveMainRoot } from "../lineage-handoff.ts";
 import { ROLES, closeCard, findCardBySession, listCards, nowIso, touchCard, validateCard, writeCard } from "./cards.ts";
-import { cardFromIdentity, findByFolder } from "../identity.ts";
+import { brokenIdentities, cardFromIdentity, findByFolder, findBySession, hostSession, isNestedSession } from "../identity.ts";
 import type { Identity } from "../identity.ts";
 import type { SessionCard } from "./cards.ts";
 import { formatRunsOn } from "./runs-on.ts";
@@ -26,22 +26,38 @@ function ref(card: SessionCard) {
 export type StartResult = { wrote: boolean; reason?: string; context?: string; identity?: Identity };
 
 // DGS-411: a session with no card env, outside herdr, in a folder that one identity record names,
-// IS that Maestro. Any read or parse problem means no card (never a failed session start).
+// IS that Maestro. A card that names this Desktop session wins over the folder's card. Any read or parse problem means no card (never a failed session start).
 function identityStart(event: HookEvent, env: NodeJS.ProcessEnv, deps: HookDeps): StartResult {
   const none = { wrote: false, reason: "no valid DIGISMITH_ROLE and DIGISMITH_PROJECT: no card written" };
   if (env.HERDR_PANE_ID || env.DIGISMITH_ROLE || !event.session_id || !event.cwd) return none;
   let identity: Identity;
+  const host = hostSession(env);
   try {
-    const r = findByFolder(resolveMainRoot(event.cwd), env);
-    if (r.ambiguous) return { wrote: false, reason: `more than one identity record names this folder (${r.ambiguous.join(", ")}): no card written` };
-    if (!r.found) return none;
+    if (host && isNestedSession(env)) return { wrote: false, reason: "a claude started inside another session: no card written" };
+    const own = host ? findBySession(host, env) : {};
+    if (own.ambiguous) return problem(`more than one identity record names this session (${own.ambiguous.join(", ")}): no card written`, host);
+    if (host && !own.found) {
+      // Its own card is there but unreadable: say so, never fall back to being the folder's Maestro.
+      const [bad] = brokenIdentities([host], env);
+      if (bad) return problem(`this session's own record cannot be read: ${bad.file}: ${bad.error}`, host);
+    }
+    const folder = resolveMainRoot(event.cwd);
+    const r = own.found ? own : findByFolder(folder, env);
+    if (r.ambiguous) return problem(`more than one identity record names this folder (${r.ambiguous.join(", ")}): no card written`, host);
+    if (!r.found) return host ? { ...none, context: noCardContext(host, brokenIdentities([folder], env)) } : none;
     identity = r.found;
   } catch {
     return none;
   }
   const session = event.session_id;
   let wrote = false;
-  if (!findCardBySession(session, identity.project, env)) {
+  const open = findCardBySession(session, undefined, env)?.card;
+  // The session got its own card after it had started on another one. A folder card never replaces an open card.
+  const replace = open?.status === "open" && open.id !== identity.id && identity.session !== undefined;
+  if (replace) {
+    closeCard(ref(open), { now: deps.now, result: `replaced by ${identity.id}`, env });
+  }
+  if (!findCardBySession(session, identity.project, env) || replace) {
     const v = validateCard(cardFromIdentity(identity, session, deps.now ?? new Date(), env));
     if (!v.ok) return { wrote: false, reason: `identity card invalid, none written: ${v.errors.join("; ")}` };
     writeCard(v.card, env);
@@ -50,7 +66,25 @@ function identityStart(event: HookEvent, env: NodeJS.ProcessEnv, deps: HookDeps)
   return { wrote, context: identityContext(identity, session, env), identity };
 }
 
+const CARD_CLI = path.resolve(import.meta.dirname, "..", "identity-cli.ts");
+const CREATE = "Do not make up an identity: tell Jack, and offer to draft its purpose and scope. After his yes, create it with";
+const createCommand = (host: string) => `node --experimental-strip-types ${CARD_CLI} write --session ${host} (run it without arguments for the other flags).`;
+
+function problem(reason: string, host: string | undefined): StartResult {
+  if (!host) return { wrote: false, reason };
+  return { wrote: false, reason, context: `[digismith identity] This session has no usable Identity Card: ${reason}. Do not make up an identity: tell Jack which record in ~/.digismith-depot/identities needs a fix.` };
+}
+
+function noCardContext(host: string, broken: { file: string; error: string }[]): string {
+  return [
+    "[digismith identity] This session has no Identity Card.",
+    ...broken.map((b) => `A record that names it cannot be read: ${b.file}: ${b.error}`),
+    `${CREATE} ${createCommand(host)}`,
+  ].join("\n");
+}
+
 function identityContext(identity: Identity, session: string, env: NodeJS.ProcessEnv): string {
+  const host = hostSession(env);
   const others = listCards(identity.project, { scope: "open", env })
     .map((r) => r.card)
     .filter((c) => c.id === identity.id && c.session !== session);
@@ -62,11 +96,21 @@ function identityContext(identity: Identity, session: string, env: NodeJS.Proces
     guide = undefined;
   }
   return [
-    `[digismith identity] You are ${identity.name} (id ${identity.id}, role maestro), project ${identity.project}, session ${session}, conductor ${identity.conductors[0]}.`,
+    `[digismith identity] You are ${identity.name} (id ${identity.id}, role maestro), project ${identity.project}, session ${session}, conductor ${identity.conductors[0] ?? "none"}.`,
+    ...(identity.purpose ? [`Purpose: ${identity.purpose}`] : []),
+    ...(identity.scope ? [`Scope: ${identity.scope}`] : []),
+    ...(identity.purpose || identity.scope
+      ? ["Before you start something, check that it serves your purpose and is in scope. If not, do not do it: tell Jack, or pass it to the session that owns it."]
+      : []),
+    ...(identity.reports_to ? [`Reports to: ${identity.reports_to}.`] : []),
+    ...(identity.gate_rules ? ["Gate rules:", ...identity.gate_rules.map((g) => `- ${g}`)] : []),
     others.length === 0
       ? "No other open session of this identity."
       : `Other open sessions of this identity: ${others.map((c) => `${c.session} (last seen ${c.last_seen})`).join(", ")}.`,
-    "Any session of this identity may give orders; shared state lives in the conductor and the depot, not in this chat.",
+    identity.session
+      ? "This Identity Card belongs to this session alone. Asked for your Identity Card, answer from it."
+      : "Any session of this identity may give orders; shared state lives in the conductor and the depot, not in this chat.",
+    ...(!identity.session && host ? [`This card belongs to the folder: this session has no Identity Card of its own. ${CREATE} ${createCommand(host)}`] : []),
     ...(guide ? [guide] : []),
   ].join("\n");
 }

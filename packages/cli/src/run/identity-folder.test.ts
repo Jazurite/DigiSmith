@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -34,6 +35,31 @@ describe("maestroIdentityAt", () => {
     fs.writeFileSync(path.join(tmp, "identities", "notes.txt"), "folder: /w/DigiSmith\n");
     card("m.yml", "/w/DigiSmith/");
     expect(maestroIdentityAt("/w/DigiSmith", env)).toBe(true);
+  });
+  it("a session card gives maestro to its own Desktop session only, and never stands for the folder", () => {
+    const own = (f: string, s: string) => fs.writeFileSync(path.join(tmp, "identities", f), `folder: /w/S\nsession: ${s}\n`);
+    own("a.yml", "local_a");
+    own("b.yml", "local_b");
+    const desk = (id: string, entry = "claude-desktop") => ({ ...env, CLAUDE_CODE_ENTRYPOINT: entry, CLAUDE_CODE_HOST_SESSION_ID: id });
+    expect(maestroIdentityAt("/w/S", desk("local_a"))).toBe(true);
+    expect(maestroIdentityAt(null, desk("local_b"))).toBe(true);
+    expect(maestroIdentityAt("/w/S", desk("local_x"))).toBe(false);
+    expect(maestroIdentityAt("/w/S", desk("local_a", "sdk-cli"))).toBe(false);
+    expect(maestroIdentityAt("/w/S", env)).toBe(false);
+    card("folder.yml", "/w/S");
+    expect(maestroIdentityAt("/w/S", desk("local_x"))).toBe(true);
+  });
+  it("a claude started inside a session is not that Maestro", async () => {
+    fs.writeFileSync(path.join(tmp, "identities", "a.yml"), "folder: /w/S\nsession: local_a\n");
+    const kid = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { env: { ...process.env, CLAUDE_CODE_CHILD_SESSION: "1" } });
+    try {
+      await new Promise((r) => kid.once("spawn", r));
+      const e = { ...env, CLAUDE_CODE_ENTRYPOINT: "claude-desktop", CLAUDE_CODE_HOST_SESSION_ID: "local_a" };
+      expect(maestroIdentityAt("/w/S", e)).toBe(true);
+      expect(maestroIdentityAt("/w/S", { ...e, CLAUDE_PID: String(kid.pid) })).toBe(false);
+    } finally {
+      kid.kill();
+    }
   });
   it("reads quoted folder values and drops a trailing comment", () => {
     fs.writeFileSync(path.join(tmp, "identities", "dq.yml"), 'folder: "/w/A"\n');

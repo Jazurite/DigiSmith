@@ -144,6 +144,8 @@ describe("defaultConductorFor with an identity record (DGS-411)", () => {
       writeIdentity({ id: "digismith-maestro", name: "DigiSmith Maestro", owner: "jack", project: "DigiSmith", folder: "/x", conductors: ["ds-boss"], role: "maestro", machine: "m", state: "/x/n.md", created: "2026-10-13T15:00+07:00" }, env);
       expect(defaultConductorFor(row({ id: "digismith-maestro", domain: "DigiSmith" }), env)).toBe("ds-boss");
       expect(defaultConductorFor(row({ id: "digismith-maestro", domain: "DigiSmith" }), { ...env, DIGISMITH_CONDUCTOR: "other" })).toBe("other");
+      writeIdentity({ id: "solo", name: "Solo", owner: "jack", project: "P", folder: "/y", conductors: [], role: "maestro", machine: "m", state: "/y/n.md", created: "2026-10-13T15:00+07:00", purpose: "p", scope: "s", session: "local_a" }, env);
+      expect(defaultConductorFor(row({ id: "solo", domain: "P" }), env)).toBeUndefined(); // commands no conductor: never a guess
       expect(defaultConductorFor(row({ id: "no-record", domain: "DigiSmith" }), env)).toBe("digismith-conductor");
     } finally {
       fs.rmSync(depot, { recursive: true, force: true });

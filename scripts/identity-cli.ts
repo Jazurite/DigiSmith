@@ -2,14 +2,18 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { parseArgs, requireArgs } from "./cli-args.ts";
+import { depotDir } from "./session-card.ts";
 import { resolveMainRoot } from "./lineage-handoff.ts";
-import { findByFolder, formatIdentity, listIdentities, nowStamp, readIdentity, writeIdentity } from "./identity.ts";
+import { findByFolder, findBySession, formatIdentity, listIdentities, nowStamp, readIdentity, writeIdentity } from "./identity.ts";
 
 const USAGE = `identity-cli <command>
   write --id <id> --name <name> --owner <o> --project <p> --folder <abs path> --conductors <a,b>
-        [--machine <m>] [--state <path>]    validate, then write ~/.digismith-depot/identities/<id>.yml (never overwrites)
+        --purpose <why it exists> --scope <what it does, and what it leaves alone>
+        [--session <local_...>] [--reports-to <who>] [--machine <m>] [--state <path>]
+                                            with --session the card is that session's own (--conductors may be ""); validate, then write ~/.digismith-depot/identities/<id>.yml (never overwrites)
   list                                      one line per record
   show <id>                                 print a record
+  resolve --session <local_...>             which record belongs to a session
   resolve --cwd <dir>                       which record names the main checkout of <dir>`;
 
 export function run(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (s: string) => void = console.log): number {
@@ -18,19 +22,21 @@ export function run(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (
     switch (cmd) {
       case "write": {
         const a = parseArgs(rest);
-        requireArgs(a, ["id", "name", "owner", "project", "folder", "conductors"]);
+        requireArgs(a, ["id", "name", "owner", "project", "folder", "conductors", "purpose", "scope"]);
         const file = writeIdentity({
           id: a.id, name: a.name, owner: a.owner, project: a.project, folder: a.folder,
           conductors: a.conductors.split(",").map((x) => x.trim()).filter((x) => x !== ""),
           role: "maestro", machine: a.machine ?? os.hostname().split(".")[0],
-          state: a.state ?? path.join(a.folder, ".digismith", "sessions", a.project, "note.md"),
-          created: nowStamp(),
+          state: a.state ?? (a.session
+            ? path.join(depotDir(env), "sessions", a.project, "maestros", a.id, "note.md") // never the folder's shared note
+            : path.join(a.folder, ".digismith", "sessions", a.project, "note.md")),
+          created: nowStamp(), purpose: a.purpose, scope: a.scope, reports_to: a["reports-to"], session: a.session,
         }, env);
         out(`wrote ${file}`);
         return 0;
       }
       case "list":
-        for (const i of listIdentities(env)) out(`${i.id}\t${i.name}\t${i.project}\t${i.folder}\t${i.conductors.join(",")}`);
+        for (const i of listIdentities(env)) out(`${i.id}\t${i.name}\t${i.project}\t${i.folder}\t${i.conductors.join(",")}\t${i.session ?? "-"}`);
         return 0;
       case "show": {
         const i = rest[0] ? readIdentity(rest[0], env) : undefined;
@@ -40,10 +46,10 @@ export function run(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (
       }
       case "resolve": {
         const a = parseArgs(rest);
-        requireArgs(a, ["cwd"]);
-        const r = findByFolder(resolveMainRoot(a.cwd), env);
+        if (!a.session) requireArgs(a, ["cwd"]);
+        const r = a.session ? findBySession(a.session, env) : findByFolder(resolveMainRoot(a.cwd), env);
         if (r.ambiguous) { console.error(`ambiguous: ${r.ambiguous.join(", ")}`); return 2; }
-        if (!r.found) { console.error("no identity record names this folder"); return 1; }
+        if (!r.found) { console.error(`no identity record names this ${a.session ? "session" : "folder"}`); return 1; }
         out(r.found.id);
         return 0;
       }

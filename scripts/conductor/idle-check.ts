@@ -37,8 +37,8 @@ export interface IdleDeps {
 /** 422's convention: '<domain lowercased>-conductor', overridable by DIGISMITH_CONDUCTOR; unknown = undefined (never guess). */
 export function defaultConductorFor(card: CardRow, env: NodeJS.ProcessEnv = process.env): string | undefined {
   if (env.DIGISMITH_CONDUCTOR) return env.DIGISMITH_CONDUCTOR;
-  const fromRecord = readIdentity(card.id, env)?.conductors[0]; // DGS-411: a Maestro's record names its conductors
-  if (fromRecord) return fromRecord;
+  const record = readIdentity(card.id, env); // DGS-411: a Maestro's record names its conductors; an empty list means it has none
+  if (record) return record.conductors[0];
   return card.domain ? `${card.domain.toLowerCase()}-conductor` : undefined;
 }
 
