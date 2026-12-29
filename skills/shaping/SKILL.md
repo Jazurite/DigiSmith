@@ -9,7 +9,7 @@ description: Use when a ClickUp ticket is in backlog (a raw idea), or in concept
 
 A ticket is born in `backlog` as a raw idea. This skill shapes it: it decides how much the idea is worth (the appetite), pins down the problem, sketches the idea at product level, and writes all of that as a `## Pitch` on the ticket. Only then does the ticket reach `concept`, so `concept` means "shaped".
 
-Shaping answers what and why. It does not design the solution: elements, flows, architecture and rabbit holes belong to refinement. It writes no code, writes no orders and starts no workers.
+Shaping answers what and why. It does not design the solution: architecture, technical choices and rabbit holes belong to refinement. It writes no code, writes no orders and starts no workers.
 
 Method: adapted from Basecamp's Shape Up (appetite as a budget set before the solution, a narrowed problem, a rough idea, explicit no-gos). Only the parts that fit DigiSmith are used.
 
@@ -55,11 +55,32 @@ A warning or non-zero exit never blocks the flow.
 
 ### Step 3: Draw the idea
 
-In a few sentences, at product level: what the user gets, what is in scope and what is out. Mark what is appealing but not core with a leading `~` (a nice-to-have). No element list, no flow sketch, no technical design: those are refinement's work.
+In a few sentences, at product level: what the user gets, what is in scope and what is out. Mark what is appealing but not core with a leading `~` (a nice-to-have).
+
+Then make the napkin drawing: one small picture of the idea that somebody without technical knowledge understands.
+
+- What goes in at the top, what happens in the middle, what comes out at the bottom. At most ten boxes.
+- Each box has a title and at most five words under it. Solid is the first version, dashed is later.
+- Plain words: no databases, frameworks, protocols or file names.
+- Under it: one sentence with the point, and what is left out on purpose.
+
+Draw it as a `mermaid` flowchart, so it can be saved in the pitch. Example, for a reminder service:
+
+```mermaid
+flowchart TD
+  A[Calendar<br/>your appointments] --> C[Pick what matters<br/>today and tomorrow]
+  B[Your rules<br/>what to leave out] --> C
+  C --> D[One message<br/>every morning]
+  C -.-> E[Weekly overview]
+```
+
+When nothing moves from one place to another (a wording change, a small fix), write "No drawing: <reason>" in its place.
+
+The drawing is the only sketch. No element list and no technical design: those are refinement's work.
 
 ### Step 4: Note the risks and the fit
 
-1. Risks: list what looks risky or unknown. Flag it only; do not solve it.
+1. Risks: list what looks risky or unknown. Flag it only; do not solve it. When a risk can stop the project, or the price would be a wild guess, propose a prototype with its questions and its own small limit (`<digismith-root>/standards/scripture/quotation.md`, "The prototype"; `<digismith-root>` is two levels up from this skill's base directory).
 2. Roadmap fit: read the epics and initiatives in the ticket's list and propose a parent and a milestone, with one reason. Never propose a done milestone. A ticket that fits no initiative becomes an open question: it may not be worth a bet yet.
 3. Sign-off, with one reason: **Auto** for a fully defined contract (a new API command, internal tools, refactors, tests, docs); **Jack** for taste, look and wording, personal data, business choices, anything public, cost or irreversible.
 4. Mode, with one reason: **Autonomous** (the factory may claim it) or **Manual** (attended work, the factory never claims it).
@@ -74,12 +95,12 @@ If Jack says "interview me", switch to an interview: one question at a time, mul
 
 Check the pitch against this list and fix it before showing it:
 
-- Rough: no element list, no flow sketch, no technical design.
+- Rough: a napkin drawing (or the reason why there is none), no element list, no technical design.
 - Bounded: an appetite and a scope out.
 - A problem story, and an idea that answers it (an idea without a problem, or a problem without an idea, is unshaped).
 - No "TBD" and no field that contradicts another.
 
-Show the pitch. Wait for Jack's yes. If he changes something, change it and show it again.
+Show the napkin drawing first, then the pitch. Show it as a picture when the session can draw one, not as `mermaid` text. Wait for Jack's yes. If he changes something, change it and show it again.
 
 ### Step 7: Write, move, hand over
 
@@ -108,14 +129,19 @@ On a ticket already in `concept` the event does nothing and succeeds. That is ex
 
 **Problem.** <one specific story that shows why today does not work; start with the baseline>
 
+**Why it is worth it.** <one or two sentences: what gets better for Jack, and what happens without it>
+
 **Appetite.** <Small | Medium | Big> — <one line on why>
 
 **Idea.** <a few sentences: what the user gets. Elements marked ~ are nice-to-haves>
+
+**Drawing.** <the napkin drawing, or "No drawing: <reason>">
 
 **Scope in.** <list>
 **Scope out (no-gos).** <list>
 
 **Risks.** <what looks risky or unknown, flagged for refinement; not solved here>
+**Prototype.** <the questions it must answer, and its limit in money and time; or "not needed">
 
 **Roadmap fit.** Parent: <epic or initiative> · Milestone: <milestone> — <one reason>
 
@@ -132,7 +158,8 @@ Shaping can end in "not now": the problem cannot be pinned down, or the idea is 
 ## What This Skill Never Does
 
 - Write code, write orders, or start workers.
-- Design the solution (elements, flows, architecture, rabbit holes): refinement does that.
+- Design the solution (elements, architecture, technical choices, rabbit holes): refinement does that. The napkin drawing shows the idea only.
+- Give a price for the work. Only a prototype has a limit in the pitch. The appetite says what the idea is worth to Jack. The price comes with the spec.
 - Change a ticket's status by hand: only the `shaped` event moves it.
 - Discard or close a ticket.
 - Write to the ticket before Jack's yes.

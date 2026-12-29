@@ -243,6 +243,9 @@ Task 2: grade size=1 clarity=1 logic=2 risk=1 checking=1 total=6 level=Standard
 
 - **Put the section before Task 1,** after Global Constraints. After the last task it would become part of that task's brief.
 - **After a revision,** grade only the tasks that are new or changed.
+- **Compare with the quotation.** When the spec has one, work out the price again from the tasks and their levels. When it is above the
+  top of the approved range, or the plan shows a new risk that can stop the project, stop and ask your human partner before the
+  handoff (`<digismith-root>/standards/scripture/quotation.md`). Otherwise go on without a question.
 - **When the agent type is missing,** the installed plugin is too old. Leave the section out and tell your human partner. Do not
   use a general agent in its place.
 

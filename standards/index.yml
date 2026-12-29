@@ -37,6 +37,8 @@ scripture:
     description: What to do when a model, coding tool, seat or coordinator fails mid-task, and what to ask Jack before any switch
   model-scoreboard:
     description: Cost for each solved task as the main number, how a real task becomes a Laboratory challenge, and when a new model may enter the Scripture matrix
+  quotation:
+    description: The page with scope, price range, unknowns, tests and risks that Jack approves with the spec, and when the work must stop
   role-context:
     description: What the grader, builder, proofreader, reviewer, fixer and judge get in their prompt, and what they must not see
   task-budget:

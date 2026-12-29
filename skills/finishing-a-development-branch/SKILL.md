@@ -182,7 +182,8 @@ Then continue to Step 5 exactly as written.
 Your human partner sees the finished work before it is merged. Every route into Option 1 passes this gate, before any command below.
 
 1. **Show the work:** what was asked, what is there now, the test result, and how to see it working (a preview, a page, a command with its
-   output, or `report.html`). Name what is not done or not checked.
+   output, or `report.html`). Name what is not done or not checked. When the spec has a quotation, show the quoted price and range next to
+   the real cost, and check the result against its "Done when".
 2. **Ask** in one sentence whether it may be merged into `<base-branch>`, then stop and wait.
 
 A saved `finish_option` is not that yes: it says how to integrate, not that the work is accepted. An answer that your human partner gave
@@ -555,7 +556,22 @@ refuses. The discard section above removes the worktree and the branch itself.
 deliberate deferral, not completion, the same distinction Step 4.5 already draws for its own
 follow-up.
 
-If this session is a worker started with a brief, skip this step: no handoff note, no cleanup
+### Look-back
+
+Do this first, also in a worker, and only when the project has `~/.digismith-depot/sessions/<project>/`. The rules are in
+`<digismith-root>/standards/scripture/life-cycle.md`.
+
+1. **This work has a full quotation** (not the one-line form): add a line to `look-backs.md` in that folder. Create the file when it is missing.
+   Choose a date about four weeks later, or the date your human partner names:
+
+   `- <YYYY-MM-DD> · <Key> <title> · Did it help? <what should be better, from the pitch> · quoted $<price> ($<bottom> to $<top>), real $<cost> · open`
+
+2. **The file has an `open` line whose date has come:** ask your human partner about it, one question for each line, and write the answer in
+   place of `open`. A worker gives these lines to its parent instead.
+
+### Hand off
+
+If this session is a worker started with a brief, skip the rest of this step: no handoff note, no cleanup
 round, no clear question. The conductor closes the worker.
 
 Invoke `digismith:handoff` in end-of-ticket mode. It writes this session's handoff note (the conductor's or Maestro's note in the depot, `~/.digismith-depot/sessions/<project>/`, with the old lookup as a fallback, see that skill), runs the

@@ -247,6 +247,10 @@ in its place: it would run on another model.
   Heavy and every risk 2 task have 3. A proofread is not a try.
 - **Money.** Before every new dispatch for a task, run the `task-tokens` command of step 5 and read its `usd=` value. It covers all
   steps of the task. When the value is missing or `unpriced`, say so in the ledger and go by the tries.
+- **The approved range.** When the spec has a quotation, it limits the whole ticket. Before you start a task or the final review, add up
+  the `usd=` values of all tasks so far and the likely cost of the next one. When that would pass the top, stop the whole build and ask
+  (`quotation.md`, "After the yes"). The sum leaves out planning and your own session, so say that it is too low. A missing or
+  `unpriced` value: say so in the ledger.
 - **At the first limit, stop this task.** Keep the work, append `Task <N>: paused (<limit or failure>)` to the ledger and ask your
   human partner. Propose the next level when the tests still fail.
 - **Never switch by yourself.** Another seat, provider, model or level needs your human partner's yes, also after a failure. Save
