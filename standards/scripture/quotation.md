@@ -1,7 +1,8 @@
 # Quotation
 
 Approved by Jack, 2026-12-29. The page that tells the client what the work costs and what is still uncertain, before anything
-is built. Jack is the client. The agents are the supplier. It goes with the spec to the second gate of `life-cycle.md`.
+is built. Jack is the client. The agents are the supplier. It is step 2.3 of `life-cycle.md` and goes
+with the spec to the second gate.
 
 ## Which form
 
@@ -50,7 +51,7 @@ A Big idea is split during shaping, so it has no quotation of its own.
 
 ## The prototype
 
-A quick try-out that gives us the facts for an honest price. It comes between the first yes and the quotation. It is not the build.
+A quick try-out that gives us the facts for an honest price. It is step 2.1, between the first yes and the quotation. It is not the build.
 
 Make one when one of these is true, and skip it otherwise:
 

@@ -5,7 +5,7 @@ description: Use when Jack asks to study, research or look into an outside repos
 
 # Study
 
-Jack's intent is "learn from this outside thing and tell me what it means for DigiSmith". Match the meaning, not a phrase.
+Jack's intent is "learn from this outside thing and tell me what it means for DigiSmith". Match the meaning, not a phrase. For a ticket, a study is part of 1.2 Discovery (`standards/scripture/life-cycle.md`).
 
 The Maestro does not research itself. No clone, no long read and no web study in the Maestro session. Do not take "a quick look" while the researcher works. A researcher does the study. This skill never edits the DigiSmith repo.
 

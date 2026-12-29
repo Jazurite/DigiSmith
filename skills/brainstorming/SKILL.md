@@ -21,7 +21,7 @@ Every project goes through this process. A todo list, a single-function utility,
 
 You MUST create a task for each of these items and complete them in order:
 
-1. **Explore project context** — check files, docs, recent commits. When the approved pitch names a prototype, run it now, inside its limit, and use its answers in the questions, the spec and the quotation (`<digismith-root>/standards/scripture/quotation.md`, "The prototype")
+1. **Explore project context** — check files, docs, recent commits. Read the ticket's pitch when there is one. Medium or larger work without an approved pitch goes back to `digismith:shaping` before any design (a worker tells its parent). A Jira ticket goes on without one: shaping does not cover Jira. When the approved pitch names a prototype, run it now, inside its limit, and use its answers in the questions, the spec and the quotation (`<digismith-root>/standards/scripture/quotation.md`, "The prototype")
 2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
@@ -290,7 +290,7 @@ After the spec review loop passes, write the quotation as the last section of th
 
 Then show the quotation in the conversation, with a link to the spec, and ask:
 
-> "The spec is in `<path>`. Is this what you want, and is it worth this price?"
+> "<title> · 2.3 Quotation · waiting for your yes. The spec is in `<path>`. Is this what you want, and is it worth this price?"
 
 These are two answers. A yes to the spec alone is not a yes to the price: ask for the missing one. A plain "yes" to the whole question answers both. Write the approved range in the quotation: `Approved: up to $<top>, <date>`. Commit it with the spec.
 

@@ -7,10 +7,11 @@ interface Entry {
 
 /** Events with one fixed target. The others (merged, verified, accepted, release-started, discard, close) are below. */
 const ENTRY: Partial<Record<EventName, Entry>> = {
-  shaped: { from: ["backlog"], to: "concept" },
-  "discovery-started": { from: ["concept"], to: "discovery" },
+  /** The pitch has Jack's yes. The ticket is normally in discovery already, so this does nothing then. */
+  shaped: { from: ["backlog", "concept"], to: "discovery" },
+  "discovery-started": { from: ["backlog", "concept"], to: "discovery" },
   "refinement-started": { from: ["concept", "discovery"], to: "refinement" },
-  /** DGS-739: the Director sends a ticket back to concept while it waits for Jack's answer. Sent by its code only, never by a hook. */
+  /** DGS-739: the Director sends a ticket back to concept while it waits for Jack's answer. The shaping skill sends it when an idea is put aside. Never sent by a hook. */
   returned: { from: ["refinement", "discovery", "to do"], to: "concept" },
   started: { from: ["to do", "claimed"], to: "in progress" },
   "review-started": { from: ["in progress"], to: "review" },

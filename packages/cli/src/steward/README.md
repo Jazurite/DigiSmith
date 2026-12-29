@@ -12,11 +12,11 @@ The tracker comes from the profile (`tracker: clickup | jira | none`). `release_
 
 | Event | From | Into |
 |---|---|---|
-| `shaped` | backlog | concept (the shaping skill fires it at its end; from concept it does nothing) |
-| `discovery-started` | concept | discovery |
+| `discovery-started` | backlog, concept | discovery (the shaping skill fires it at its start) |
+| `shaped` | backlog, concept | discovery (the shaping skill fires it after the yes to the pitch; from discovery it does nothing) |
 | `refinement-started` | concept, discovery | refinement |
 | `approved` (gate, needs `--quote`; `--into to do\|scheduled`, default to do) | refinement | to do or scheduled |
-| `returned` | refinement, discovery, to do | concept (DGS-739; no quote; the Director's code sends it when a question waits for Jack; from concept it does nothing) |
+| `returned` | refinement, discovery, to do | concept (DGS-739; no quote; the Director's code sends it when a question waits for Jack, the shaping skill when an idea is put aside; from concept it does nothing) |
 | `started` | to do, claimed | in progress (start date; a start later than today is replaced) |
 | `review-started` | in progress | review |
 | `merged` | review | Sign-off Auto: done. Jack: acceptance. Unmarked: stays, records the merge |
@@ -43,8 +43,8 @@ The status flow is the SOP DGS-731. Every send is `dg steward event <event> --ti
 | `review-started` | the Builder | subagent-driven-development at `task-start --task final` (role mode runs it too); a Reviewer sends no event |
 | `merged` | finishing, Option 1 | after the push; Option 2: whoever merges the PR |
 | `documented` | report-implementation, finishing | after `report.html` is committed. The report's send is refused before the merge (the ticket is in review); finishing's send after the merge applies |
-| `shaped`, `approved`, `accepted`, `completed`, `discard`, `close` | the Maestro, never a hook | see the Maestro rule |
-| `returned` | the Director's code (`autonomous/director/escalate.ts`), never a skill hook | an escalation moves the ticket back to concept. The Director's refine gate also sends `approved --into to do` with its own approval line as the quote |
+| `discovery-started`, `shaped`, `approved`, `accepted`, `completed`, `discard`, `close` | the Maestro, never a hook | see the Maestro rule |
+| `returned` | the Director's code (`autonomous/director/escalate.ts`), and the shaping skill when an idea is put aside; never a hook | an escalation moves the ticket back to concept. The Director's refine gate also sends `approved --into to do` with its own approval line as the quote |
 
 Not hooked: `claimed` (the factory's lock, `autonomous/scan.ts`), the claim rollback, `scheduled` to `to do` (`schedule-release`). `status-writers.test.ts` keeps this list honest.
 

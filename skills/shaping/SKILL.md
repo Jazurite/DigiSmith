@@ -1,13 +1,13 @@
 ---
 name: shaping
-description: Use when a ClickUp ticket is in backlog (a raw idea), or in concept without a ## Pitch, and it needs shaping before anyone refines or claims it — "shape DGS-12", picking an idea from the backlog, or a claim that found no pitch. Turns the idea into a pitch on the ticket (problem, appetite, idea, scope, risks, roadmap fit) and moves it to concept. Not for Jira tickets and not for solution design.
+description: Use when a ClickUp ticket is in backlog (a raw idea), or in concept or discovery without a ## Pitch, and it needs shaping before anyone refines or claims it — "shape DGS-12", picking an idea from the backlog, or a claim that found no pitch. Turns the idea into a pitch on the ticket (problem, appetite, idea, scope, risks, roadmap fit). Not for Jira tickets and not for solution design.
 ---
 
 # Shaping
 
 ## Overview
 
-A ticket is born in `backlog` as a raw idea. This skill shapes it: it decides how much the idea is worth (the appetite), pins down the problem, sketches the idea at product level, and writes all of that as a `## Pitch` on the ticket. Only then does the ticket reach `concept`, so `concept` means "shaped".
+This skill covers 1.2 Discovery and 1.3 Shape up of the life cycle (`<digismith-root>/standards/scripture/life-cycle.md`; `<digismith-root>` is two levels up from this skill's base directory). A ticket is born in `backlog` as a raw idea. This skill looks at what exists, then shapes the idea: it decides how much the idea is worth (the appetite), pins down the problem, sketches the idea at product level, and writes all of that as a `## Pitch` on the ticket. The ticket is in `discovery` while this happens. The status does not say that it is shaped: the approved `## Pitch` does.
 
 Shaping answers what and why. It does not design the solution: architecture, technical choices and rabbit holes belong to refinement. It writes no code, writes no orders and starts no workers.
 
@@ -16,14 +16,14 @@ Method: adapted from Basecamp's Shape Up (appetite as a budget set before the so
 ## When to Use
 
 - A ClickUp ticket is in `backlog` and Jack wants it shaped.
-- A ticket is in `concept` but its description has no `## Pitch` (it was moved there before shaping existed).
+- A ticket is in `concept` or `discovery` but its description has no `## Pitch`.
 - A claim or a refinement found a ticket without a pitch.
 
 Do not use it for a Jira ticket, and not to design or plan the build.
 
 ## Hard Gate
 
-Write nothing to the ticket and fire no event until Jack has said yes to the finished pitch. Reading is free. A question to Jack is free.
+Write nothing to the ticket until Jack has said yes to the finished pitch. The one event before his yes is `discovery-started`: his request to shape the ticket covers it. Reading is free. A question to Jack is free.
 
 ## Process
 
@@ -35,11 +35,18 @@ node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/
 
 A warning or non-zero exit never blocks the flow.
 
-### Step 1: Read
+### Step 1: Discover
 
-1. `dg clickup get-task <Key>`. Check the status is `backlog`, or `concept` with no `## Pitch` in the description.
+1. `dg clickup get-task <Key>`. Check the status is `backlog`, `concept` or `discovery`, with no `## Pitch` in the description.
 2. The description already has a `## Pitch`: stop. Tell Jack, and ask whether to replace it. Never overwrite silently.
 3. Look at the code and at existing tickets (`dg clickup list-tasks --list <list id>`) for what already exists or overlaps. A duplicate: tell Jack and stop.
+4. Nothing stops the shaping: move the ticket to `discovery`. A ticket already there stays as it is.
+
+```bash
+dg steward event discovery-started --ticket <Key> --by shaping
+```
+
+5. When the answer lies outside our own code, propose `digismith:study` and wait for Jack's word.
 
 ### Step 2: Set boundaries
 
@@ -80,12 +87,14 @@ The drawing is the only sketch. No element list and no technical design: those a
 
 ### Step 4: Note the risks and the fit
 
-1. Risks: list what looks risky or unknown. Flag it only; do not solve it. When a risk can stop the project, or the price would be a wild guess, propose a prototype with its questions and its own small limit (`<digismith-root>/standards/scripture/quotation.md`, "The prototype"; `<digismith-root>` is two levels up from this skill's base directory).
+1. Risks: list what looks risky or unknown. Flag it only; do not solve it. When a risk can stop the project, or the price would be a wild guess, propose a prototype with its questions and its own small limit (`<digismith-root>/standards/scripture/quotation.md`, "The prototype").
 2. Roadmap fit: read the epics and initiatives in the ticket's list and propose a parent and a milestone, with one reason. Never propose a done milestone. A ticket that fits no initiative becomes an open question: it may not be worth a bet yet.
 3. Sign-off, with one reason: **Auto** for a fully defined contract (a new API command, internal tools, refactors, tests, docs); **Jack** for taste, look and wording, personal data, business choices, anything public, cost or irreversible.
 4. Mode, with one reason: **Autonomous** (the factory may claim it) or **Manual** (attended work, the factory never claims it).
 
 ### Step 5: Ask
+
+Every question starts with the place, also the one in Step 6: `<title> · 1.3 Shape up · <what you need from him>`.
 
 Ask Jack at most three questions, one per message, only about what the draft could not settle. Prefer multiple choice and put your recommendation first. Good default questions: does the problem matter, is the appetite right, is the idea attractive.
 
@@ -118,9 +127,9 @@ node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/
 dg steward event shaped --ticket <Key> --by shaping
 ```
 
-On a ticket already in `concept` the event does nothing and succeeds. That is expected.
+On a ticket already in `discovery` the event does nothing and succeeds. That is expected.
 
-4. Tell Jack the result in one line and the next step: "discover it" or "refine it". Stop there.
+4. Tell Jack the result in one line and the next step: "refine it" (2.1 Prototype when the pitch names one, else 2.2 Design). Stop there.
 
 ## The Pitch Template
 
@@ -153,13 +162,13 @@ On a ticket already in `concept` the event does nothing and succeeds. That is ex
 
 ## Walk Away
 
-Shaping can end in "not now": the problem cannot be pinned down, or the idea is not worth a bet yet. Leave the ticket in `backlog`, add a one-line comment on why, and fire no event. Jack decides whether to discard it. This skill never discards a ticket.
+Shaping can end in "not now": the problem cannot be pinned down, or the idea is not worth a bet yet. Add a one-line comment on why. When the ticket is in `discovery`, move it back to `concept` with `dg steward event returned --ticket <Key> --by shaping`. Jack decides whether to discard it. This skill never discards a ticket.
 
 ## What This Skill Never Does
 
 - Write code, write orders, or start workers.
 - Design the solution (elements, architecture, technical choices, rabbit holes): refinement does that. The napkin drawing shows the idea only.
 - Give a price for the work. Only a prototype has a limit in the pitch. The appetite says what the idea is worth to Jack. The price comes with the spec.
-- Change a ticket's status by hand: only the `shaped` event moves it.
+- Change a ticket's status by hand: only the events in this skill move it.
 - Discard or close a ticket.
 - Write to the ticket before Jack's yes.

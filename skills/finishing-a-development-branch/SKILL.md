@@ -184,7 +184,8 @@ Your human partner sees the finished work before it is merged. Every route into 
 1. **Show the work:** what was asked, what is there now, the test result, and how to see it working (a preview, a page, a command with its
    output, or `report.html`). Name what is not done or not checked. When the spec has a quotation, show the quoted price and range next to
    the real cost, and check the result against its "Done when".
-2. **Ask** in one sentence whether it may be merged into `<base-branch>`, then stop and wait.
+2. **Ask** in one sentence whether it may be merged into `<base-branch>`, then stop and wait. Start with the place:
+   `<title> · 3.3 Review · waiting for your yes`.
 
 A saved `finish_option` is not that yes: it says how to integrate, not that the work is accepted. An answer that your human partner gave
 before seeing this result is not that yes either. When they have already seen this exact result and said to merge it, do not ask again.
@@ -192,7 +193,7 @@ before seeing this result is not that yes either. When they have already seen th
 - **Yes:** go on with the merge. If the work changes after the yes in more than a clean merge with `<base-branch>`, show it and ask again.
 - **No:** merge nothing. Leave the branch and the worktree in place. `<digismith-root>/standards/scripture/life-cycle.md`
   (`<digismith-root>` is two levels up from this skill's base directory) says where the work goes: a small change is fixed here, a
-  structural one goes back to Design or Shape. Then show the new result at this gate.
+  structural one goes back to 2.2 Design or 1.3 Shape up. Then show the new result at this gate.
 - **You are a worker started with a brief:** print `STOP: merge-approval <feature-branch>` on a line of its own, with what step 1 asks for,
   and wait. Your parent passes on the answer.
 - **Nobody is there to answer:** do not merge. Keep the branch and report that it waits for approval.

@@ -251,6 +251,7 @@ in its place: it would run on another model.
   the `usd=` values of all tasks so far and the likely cost of the next one. When that would pass the top, stop the whole build and ask
   (`quotation.md`, "After the yes"). The sum leaves out planning and your own session, so say that it is too low. A missing or
   `unpriced` value: say so in the ledger.
+- **Every question starts with the place:** `<title> · 3.2 Make · <what you need>`, or `3.3 Review` during the final review.
 - **At the first limit, stop this task.** Keep the work, append `Task <N>: paused (<limit or failure>)` to the ledger and ask your
   human partner. Propose the next level when the tests still fail.
 - **Never switch by yourself.** Another seat, provider, model or level needs your human partner's yes, also after a failure. Save

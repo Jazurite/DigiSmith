@@ -20,8 +20,10 @@ describe("review-started sent twice (the Builder and the ticket Reviewer both se
 
 describe("entry events, one per status", () => {
   const rows: [EventInput, TicketView, string][] = [
-    [ev("shaped"), view("backlog"), "concept"],
+    [ev("returned"), view("discovery"), "concept"],
+    [ev("discovery-started"), view("backlog"), "discovery"],
     [ev("discovery-started"), view("concept"), "discovery"],
+    [ev("shaped"), view("concept"), "discovery"],
     [ev("refinement-started"), view("concept"), "refinement"],
     [ev("refinement-started"), view("discovery"), "refinement"],
     [ev("approved", Q), view("refinement"), "to do"],
@@ -50,10 +52,10 @@ describe("entry events, one per status", () => {
 describe("shaped (DGS-674)", () => {
   it("needs no quote and is not a gate", () => {
     expect(GATE_EVENTS).not.toContain("shaped");
-    expect(to(evaluate(ev("shaped"), view("backlog"), OFF))).toBe("concept");
+    expect(to(evaluate(ev("shaped"), view("backlog"), OFF))).toBe("discovery");
   });
-  it("is a no-op on a ticket already in concept", () => {
-    expect(evaluate(ev("shaped"), view("concept"), OFF)).toEqual({ kind: "noop" });
+  it("is a no-op on a ticket already in discovery", () => {
+    expect(evaluate(ev("shaped"), view("discovery"), OFF)).toEqual({ kind: "noop" });
   });
   it("is refused from any other status", () => {
     expect(to(evaluate(ev("shaped"), view("to do"), OFF))).toBe("refuse");

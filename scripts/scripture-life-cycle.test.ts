@@ -16,15 +16,58 @@ describe("life cycle page", () => {
     expect(scripture).toContain("\n  life-cycle:\n");
   });
 
-  it("names the seven steps in order, with the last gate before Release", () => {
-    const page = read(path);
-    const steps = ["Receive", "Shape", "Design", "Plan", "Build", "Review", "Release"].map((s, i) => page.indexOf(`| ${i + 1} | ${s} |`));
-    expect(steps.every((at) => at > 0)).toBe(true);
-    expect([...steps].sort((a, b) => a - b)).toEqual(steps);
-    expect(page.match(/^\| Gate \|/gm)).toHaveLength(3);
-    const lastGate = page.lastIndexOf("| Gate |");
-    expect(lastGate).toBeGreaterThan(steps[5]);
-    expect(lastGate).toBeLessThan(steps[6]);
+  const page = existsSync(resolve(root, path)) ? read(path) : "";
+  const GROUPS = ["1 Think", "2 Offer", "3 Build", "4 Ship"];
+  const STEPS: [string, string][] = [
+    ["1.1 Concept", "concept"], ["1.2 Discovery", "discovery"], ["1.3 Shape up", "discovery"],
+    ["2.1 Prototype", "refinement"], ["2.2 Design", "refinement"], ["2.3 Quotation", "refinement"],
+    ["3.1 Plan", "refinement"], ["3.2 Make", "in progress"], ["3.3 Review", "review"],
+    ["4.1 Release", "done"], ["4.2 Look-back", "done"],
+  ];
+  const row = (step: string) => page.split("\n").find((line) => line.startsWith(`| ${step} |`)) ?? "";
+
+  it("names the four groups and the eleven steps in order", () => {
+    const names = [...page.matchAll(/^\| (?:\*\*(\d [A-Z][a-z]+)\*\*|(\d\.\d [A-Z][A-Za-z -]+)) \|/gm)].map((m) => m[1] ?? m[2]);
+    expect(names).toEqual(GROUPS.flatMap((g) => [g, ...STEPS.map(([s]) => s).filter((s) => s.startsWith(`${g[0]}.`))]));
+  });
+
+  it.each(STEPS)("%s has the status %s", (step, status) => {
+    expect(row(step).trimEnd().endsWith(`| \`${status}\` |`)).toBe(true);
+  });
+
+  it("asks Jack three times: after Shape up, after Quotation and after Review", () => {
+    const lines = page.split("\n").filter((line) => line.startsWith("|"));
+    const before = lines.flatMap((line, i) => (line.startsWith("| Gate |") ? [lines[i - 1].split("|")[1].trim()] : []));
+    expect(before).toEqual(["1.3 Shape up", "2.3 Quotation", "3.3 Review"]);
+  });
+
+  it("has the rules of the numbers, the place and the pitch", () => {
+    const rules = flat(page);
+    expect(rules).toContain("A skipped step keeps its number");
+    expect(rules).toContain("Every question to Jack starts with the place");
+    expect(rules).toContain("Medium or larger work does not enter group 2 without his yes to the pitch");
+  });
+});
+
+describe("the skills follow the groups", () => {
+  it.each([
+    ["shaping", "1.3 Shape up"],
+    ["brainstorming", "2.3 Quotation"],
+    ["finishing-a-development-branch", "3.3 Review"],
+    ["subagent-driven-development", "3.2 Make"],
+  ])("%s starts its question with the place", (skill, step) => {
+    expect(flat(read(`skills/${skill}/SKILL.md`))).toContain(`<title> · ${step} · `);
+  });
+
+  it("shaping starts discovery first, and the pitch does not mean concept any more", () => {
+    const skill = read("skills/shaping/SKILL.md");
+    expect(skill.indexOf("dg steward event discovery-started")).toBeGreaterThan(0);
+    expect(skill.indexOf("dg steward event discovery-started")).toBeLessThan(skill.indexOf("dg steward event shaped"));
+    expect(skill).not.toContain('`concept` means "shaped"');
+  });
+
+  it("design stops when medium or larger work has no approved pitch", () => {
+    expect(flat(read("skills/brainstorming/SKILL.md"))).toContain("Medium or larger work without an approved pitch goes back to `digismith:shaping`");
   });
 });
 
