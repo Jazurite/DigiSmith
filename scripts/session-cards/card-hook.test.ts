@@ -297,7 +297,18 @@ describe("startHook identity branch (DGS-411)", () => {
       expect(r.context).toContain("has no Identity Card");
       expect(r.context).toContain("bad.yml");
       expect(r.context).toContain("--session local_x");
-      for (const t of ["Do the initiation", "Only Jack can approve", `--folder '${repo}'`, "you may read and answer", "scheduled run"]) expect(r.context).toContain(t);
+      for (const t of ["Do the initiation", `--folder '${repo}'`, "you may read and answer", "scheduled run"]) expect(r.context).toContain(t);
+    });
+    it("Jack, the parent or an ancestor can approve the card; no other session can", () => {
+      const c = startHook({ session_id: "c1", cwd: repo }, desk("local_x"), { now: T0 }).context!;
+      for (const t of [
+        "Jack, your parent (the session that started you) or an ancestor (a session above your parent)",
+        "No other session can approve it",
+        "check the sender by its session id",
+        "inside the approver's own scope",
+        "--reports-to <card id of your parent>",
+      ]) expect(c).toContain(t);
+      expect(c).not.toContain("Only Jack can approve");
     });
     it("a card made while the session runs replaces the folder card at the next event, once", () => {
       writeIdentity(record(), bare());

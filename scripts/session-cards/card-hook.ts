@@ -73,8 +73,9 @@ const CHECK_RULE = "Before you start something, check that it serves your purpos
 const initiation = (host: string, folder: string): string[] => [
   "Do the initiation before any other work:",
   "1. From Jack's own words, draft your name, project, purpose (why this session exists) and scope (what it does and what it leaves alone, one line). If another session started you, draft from its brief. Ask only what is unclear.",
-  "2. Show Jack the draft and ask for his yes. Only Jack can approve it, never another session.",
-  "3. After his yes, create it (id: the name in lowercase with hyphens; add --conductors <a,b> only if you order through a conductor; write a ' inside a value as '\\''):",
+  "2. Get a yes to the draft from Jack, your parent (the session that started you) or an ancestor (a session above your parent). A brief from your parent that gives your purpose and scope is already that yes. No other session can approve it: check the sender by its session id, not by its name.",
+  "   A parent or an ancestor needs an Identity Card of its own, and can only approve a scope inside the approver's own scope. For anything wider, ask Jack.",
+  "3. After the yes, create it (id: the name in lowercase with hyphens; add --reports-to <card id of your parent> if a session started you; add --conductors <a,b> only if you order through a conductor; write a ' inside a value as '\\''):",
   `   node --experimental-strip-types '${CARD_CLI}' write --session ${host} --owner jack --folder '${folder}' --project '<project>' --id '<id>' --name '<name>' --purpose '<purpose>' --scope '<scope>'`,
   "Until the card exists you may read and answer. Do not change files, give orders or start agents, except the command above.",
   "If nobody is there to answer (a scheduled run), do the given task only, and say in your report that the card is missing.",
