@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation. (DigiSmith fork of Superpowers' brainstorming)"
+description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior - once the idea is agreed. For a new idea without an approved pitch, use digismith:shaping first. Explores user intent, requirements and design before implementation. (DigiSmith fork of Superpowers' brainstorming)"
 ---
 
 # Brainstorming Ideas Into Designs
@@ -21,7 +21,7 @@ Every project goes through this process. A todo list, a single-function utility,
 
 You MUST create a task for each of these items and complete them in order:
 
-1. **Explore project context** — check files, docs, recent commits. Read the ticket's pitch when there is one. Medium or larger work without an approved pitch goes back to `digismith:shaping` before any design (a worker tells its parent). A Jira ticket goes on without one: shaping does not cover Jira. When the approved pitch names a prototype, run it now, inside its limit, and use its answers in the questions, the spec and the quotation (`<digismith-root>/standards/scripture/quotation.md`, "The prototype")
+1. **Explore project context** — check files, docs, recent commits. Read the approved pitch when there is one: on the ticket, or in `.digismith/docs/<slug>/pitch.md`. Medium or larger work without an approved pitch goes back to `digismith:shaping` before any design (a worker tells its parent). A Jira ticket goes on without one: shaping does not cover Jira. When the approved pitch names a prototype, run it now, inside its limit, and use its answers in the questions, the spec and the quotation (`<digismith-root>/standards/scripture/quotation.md`, "The prototype")
 2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation

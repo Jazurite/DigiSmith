@@ -90,6 +90,19 @@ export function readScriptureCard(scriptDir: string): string | undefined {
   }
 }
 
+export const START_RULE_PATH = path.join("session-init", "start-rule.md");
+
+// Every session that is not a worker gets it, also in a folder without DigiSmith setup: a new product starts there.
+export function readStartRule(scriptDir: string): string | undefined {
+  try {
+    const page = path.join(scriptDir, "..", "standards", "scripture", "life-cycle.md");
+    const text = fs.readFileSync(path.join(scriptDir, START_RULE_PATH), "utf8").trim();
+    return text ? text.replace("{{LIFE_CYCLE}}", () => page) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function formatBanner(profile: string, voiceSummary: string | null): string {
   const parts = [`profile=${profile}`];
   if (voiceSummary) parts.push(`voices=${voiceSummary}`);
@@ -107,6 +120,10 @@ export async function main(): Promise<void> {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   if (isDigismithRepoRoot(path.join(process.cwd(), ".claude-plugin", "plugin.json"))) {
     console.log("DigiSmith: no AI attribution in commits or PRs — no exceptions");
+  }
+  if (isMaestroSession(process.env)) {
+    const rule = readStartRule(scriptDir);
+    if (rule) console.log(rule);
   }
   try {
     const lineagePointer = buildLineagePointer(resolveMainRoot(process.cwd()));

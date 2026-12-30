@@ -1,13 +1,13 @@
 ---
 name: shaping
-description: Use when a ClickUp ticket is in backlog (a raw idea), or in concept or discovery without a ## Pitch, and it needs shaping before anyone refines or claims it — "shape DGS-12", picking an idea from the backlog, or a claim that found no pitch. Turns the idea into a pitch on the ticket (problem, appetite, idea, scope, risks, roadmap fit). Not for Jira tickets and not for solution design.
+description: Use when your human partner wants to build or develop something new ("let's work on this", "let's build X", "I want to make an app that..."), with or without a ticket, before any brainstorming or code; or when a ticket is in backlog (a raw idea), or in concept or discovery without a ## Pitch, and it needs shaping before anyone refines or claims it — "shape DGS-12", picking an idea from the backlog, or a claim that found no pitch. Turns the idea into a pitch on the ticket (problem, appetite, idea, scope, risks, roadmap fit). Not for Jira tickets and not for solution design.
 ---
 
 # Shaping
 
 ## Overview
 
-This skill covers 1.2 Discovery and 1.3 Shape up of the life cycle (`<digismith-root>/standards/scripture/life-cycle.md`; `<digismith-root>` is two levels up from this skill's base directory). A ticket is born in `backlog` as a raw idea. This skill looks at what exists, then shapes the idea: it decides how much the idea is worth (the appetite), pins down the problem, sketches the idea at product level, and writes all of that as a `## Pitch` on the ticket. The ticket is in `discovery` while this happens. The status does not say that it is shaped: the approved `## Pitch` does.
+This skill covers group 1 Think: 1.1 Concept, 1.2 Discovery and 1.3 Shape up of the life cycle (`<digismith-root>/standards/scripture/life-cycle.md`; `<digismith-root>` is two levels up from this skill's base directory). A ticket is born in `backlog` as a raw idea. This skill looks at what exists, then shapes the idea: it decides how much the idea is worth (the appetite), pins down the problem, sketches the idea at product level, and writes all of that as a `## Pitch` on the ticket. The ticket is in `discovery` while this happens. The status does not say that it is shaped: the approved `## Pitch` does.
 
 Shaping answers what and why. It does not design the solution: architecture, technical choices and rabbit holes belong to refinement. It writes no code, writes no orders and starts no workers.
 
@@ -15,15 +15,29 @@ Method: adapted from Basecamp's Shape Up (appetite as a budget set before the so
 
 ## When to Use
 
-- A ClickUp ticket is in `backlog` and Jack wants it shaped.
+- Jack wants to build or develop something new, and there is no ticket yet.
+- A ticket is in `backlog` and Jack picks it.
 - A ticket is in `concept` or `discovery` but its description has no `## Pitch`.
 - A claim or a refinement found a ticket without a pitch.
 
-Do not use it for a Jira ticket, and not to design or plan the build.
+Do not use it for a Jira ticket, for a small fix to something that exists, or to design or plan the build.
+
+## Where the Idea Lives
+
+Say the idea back in one sentence first, in Jack's own words. That is 1.1 Concept. Where the pitch goes depends on where the idea lives:
+
+| The idea is in | Read and write it with | Status |
+|---|---|---|
+| A ClickUp ticket | the commands in this skill | the events in this skill |
+| A ticket in another tracker | that tracker's own commands. Keep the text that is there | set `discovery` at the start of 1.2, when the tracker has it |
+| No ticket | `.digismith/docs/<slug>/pitch.md` in the project: `# <title>`, `## Request` with Jack's words, then the pitch | none |
+
+Outside ClickUp, skip every `dg` command and every token command below. Do not make a ClickUp ticket for it. When there is no project folder
+yet, ask in Step 6 where it should live. The slug is the title in lowercase with hyphens, at most about 40 characters.
 
 ## Hard Gate
 
-Write nothing to the ticket until Jack has said yes to the finished pitch. The one event before his yes is `discovery-started`: his request to shape the ticket covers it. Reading is free. A question to Jack is free.
+Write nothing to the ticket or the pitch file until Jack has said yes to the finished pitch. The one event before his yes is `discovery-started`: his request to shape the ticket covers it. Reading is free. A question to Jack is free.
 
 ## Process
 
@@ -162,7 +176,7 @@ On a ticket already in `discovery` the event does nothing and succeeds. That is 
 
 ## Walk Away
 
-Shaping can end in "not now": the problem cannot be pinned down, or the idea is not worth a bet yet. Add a one-line comment on why. When the ticket is in `discovery`, move it back to `concept` with `dg steward event returned --ticket <Key> --by shaping`. Jack decides whether to discard it. This skill never discards a ticket.
+Shaping can end in "not now": the problem cannot be pinned down, or the idea is not worth a bet yet. Add a one-line comment on why. When the ticket is in `discovery`, move it back to `concept` with `dg steward event returned --ticket <Key> --by shaping`. Without a ticket, write nothing and say so. Jack decides whether to discard it. This skill never discards a ticket.
 
 ## What This Skill Never Does
 

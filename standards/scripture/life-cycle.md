@@ -1,12 +1,14 @@
 # Life cycle
 
+**From idea to reality:** Jack's name for the whole process. It is a description, not a signal to start.
+
 Approved by Jack, 2026-12-25; in four groups since 2026-12-29. The path of one piece of engineering work, from idea to look-back. The path says what
 must become true. Scripture is how we get there. The models are in `standards/global/scripture-matrix.json`.
 
 | Step | What is true at the end | How Scripture does it | Status |
 |---|---|---|---|
 | **1 Think** | | | |
-| 1.1 Concept | The idea is written down in one place, in the words of the person who asked | No skill yet: Jack tells a session | `concept` |
+| 1.1 Concept | The idea is written down in one place, in the words of the person who asked | `shaping` says the idea back in one sentence. The words are on the ticket, or go into the pitch file | `concept` |
 | 1.2 Discovery | We know what exists already, what others do, and where today's way goes wrong | `shaping` reads and asks. `study` looks at outside work | `discovery` |
 | 1.3 Shape up | We know the problem, how much effort it deserves, and what we leave out | `shaping` writes a pitch with a napkin drawing | `discovery` |
 | Gate | Jack decides | Is this the right idea, and is it worth this effort? | |
@@ -33,10 +35,25 @@ must become true. Scripture is how we get there. The models are in `standards/gl
 - **A Spike is a type of ticket, not a step.** It answers a question by reading and comparing, mostly in Discovery.
 - **The checks and limits of a task** come from its grade: `task-grading.md` and `task-budget.md`.
 
-`backlog` holds an idea that nobody has picked up. `scheduled`, `to do` and `claimed` hold a planned ticket that waits for a builder.
+`scheduled`, `to do` and `claimed` hold a planned ticket that waits for a builder.
 
 **Not covered yet:** requests from outside, a pitch for Jira tickets (they go straight to group 2), how the screens are designed, a version for non-technical people, a prototype that users try,
 and proof of the grades on a real ticket. In ClickUp, `dg steward` still sets `acceptance` after the merge, not at the gate.
+
+## When it starts
+
+Only when Jack gives the signal that we start working on something. He uses ordinary words, such as "let's work on this". Every session gets this rule at its start (`scripts/session-init/start-rule.md`).
+
+| What Jack does | What happens |
+|---|---|
+| He chats, asks, or wants something looked up | Nothing starts |
+| He mentions an idea for later | The session offers to note it in the backlog |
+| He wants to build or develop something new, or change how something works | It starts at 1.1 Concept |
+| He says "let's work on this" about work that has started | It goes on at the step where it is |
+| He picks an idea from the backlog | It starts at 1.1 Concept, with the text of the idea. With an approved pitch it goes on at group 2 |
+| He wants a small fix to something that exists | The short path: one line on what changes and how much work it is, his yes, then the fix |
+
+An idea in the backlog stays there, untouched, until Jack picks it.
 
 ## When something changes on the way
 

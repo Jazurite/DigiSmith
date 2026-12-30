@@ -303,12 +303,12 @@ describe("main (CLI)", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("prints nothing when there's no .digismith/profile", async () => {
+  it("prints only the start rule when there's no .digismith/profile", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     await main();
 
-    expect(logSpy).not.toHaveBeenCalled();
+    expect(logSpy.mock.calls.filter(([line]) => !String(line).startsWith("DigiSmith start rule"))).toEqual([]);
   });
 
   it("prints the banner with a voice summary when .digismith/profile exists and voice-init.ts is present", async () => {
@@ -397,14 +397,14 @@ describe("main (CLI)", () => {
     );
   });
 
-  it("ignores the retired sessions folder", async () => {
+  it("ignores the retired sessions folder (only the start rule prints)", async () => {
     fs.mkdirSync(path.join(tmpDir, ".digismith", "sessions"), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, ".digismith", "sessions", "abc123.md"), "# Old handoff\n");
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     await main();
 
-    expect(logSpy).not.toHaveBeenCalled();
+    expect(logSpy.mock.calls.filter(([line]) => !String(line).startsWith("DigiSmith start rule"))).toEqual([]);
   });
 });
 
