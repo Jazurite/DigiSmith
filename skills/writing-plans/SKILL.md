@@ -19,7 +19,7 @@ Mark the start of this step:
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-start --ticket <Key> --step writing-plans
 ```
 
-Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → skip, silently. A warning or non-zero exit never blocks the flow.
+Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → use the slug of the pitch file as `<Key>`, in the `tokens/entry.ts` commands only; no slug either → skip, silently. A warning or non-zero exit never blocks the flow.
 
 **Context:** If working in an isolated worktree, it should have been created via the `digismith:using-git-worktrees` skill at execution time.
 
@@ -244,8 +244,9 @@ Task 2: grade size=1 clarity=1 logic=2 risk=1 checking=1 total=6 level=Standard
 - **Put the section before Task 1,** after Global Constraints. After the last task it would become part of that task's brief.
 - **After a revision,** grade only the tasks that are new or changed.
 - **Compare with the quotation.** When the spec has one, work out the price again from the tasks and their levels. When it is above the
-  top of the approved range, or the plan shows a new risk that can stop the project, stop and ask your human partner before the
-  handoff (`<digismith-root>/standards/scripture/quotation.md`). Otherwise go on without a question.
+  top of the approved range, write the new price and the reason under the grades and go on. When it is above five times the price, stop
+  and ask one level up: your parent, or your human partner when you have none. When the plan shows a new risk that can stop the project,
+  stop and ask your human partner before the handoff (`<digismith-root>/standards/scripture/quotation.md`). Otherwise go on without a question.
 - **When the agent type is missing,** the installed plugin is too old. Leave the section out and tell your human partner. Do not
   use a general agent in its place.
 

@@ -30,8 +30,8 @@ describe("quotation page", () => {
     expect(template).toMatch(/can change the project.*can stop it/);
   });
 
-  it("stops at the top of the range and quotes new wishes separately", () => {
-    expect(page).toContain("Stop before the cost passes the top");
+  it("stops at five times the price and quotes new wishes separately", () => {
+    expect(page).toContain("Stop at five times the price");
     expect(page).toContain("A new wish is not in the range");
   });
 
@@ -80,10 +80,10 @@ describe("the skills use it", () => {
     expect(grades).toContain("above the top of the approved range");
   });
 
-  it("the build stops before the top", () => {
+  it("the build stops at five times the price", () => {
     const limits = flat(between(read("skills/subagent-driven-development/SKILL.md"), "## Limits and Switches", "## The Task Loop"));
     expect(limits).toContain("The approved range");
-    expect(limits).toContain("would pass the top");
+    expect(limits).toContain("Above five times the price: stop");
   });
 
   it("the merge gate shows quoted and real cost, and finishing writes the look-back", () => {
@@ -97,10 +97,10 @@ describe("the skills use it", () => {
 
 describe("life cycle page", () => {
   const page = flat(read("standards/scripture/life-cycle.md"));
-  it("names the quotation, the drawing and the look-back, with still three gates", () => {
+  it("names the quotation, the drawing and the question whether it helped, with still three gates", () => {
     expect(page).toContain("`quotation.md`");
     expect(page).toContain("napkin drawing");
-    expect(page).toContain("## The look-back");
+    expect(page).toContain("Did it help?");
     expect(page.match(/\| Gate \|/g)).toHaveLength(3);
   });
 });

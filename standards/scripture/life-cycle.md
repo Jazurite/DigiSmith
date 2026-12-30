@@ -2,7 +2,7 @@
 
 **From idea to reality:** Jack's name for the whole process. It is a description, not a signal to start.
 
-Approved by Jack, 2026-12-25; in four groups since 2026-12-29. The path of one piece of engineering work, from idea to look-back. The path says what
+Approved by Jack, 2026-12-25; in four groups since 2026-12-29. The path of one piece of engineering work, from idea to report. The path says what
 must become true. Scripture is how we get there. The models are in `standards/global/scripture-matrix.json`.
 
 | Step | What is true at the end | How Scripture does it | Status |
@@ -23,15 +23,16 @@ must become true. Scripture is how we get there. The models are in `standards/gl
 | 3.3 Review | Someone who did not build it has compared the whole result with the spec, and the problems are fixed | One review of the whole branch, one round of fixes, a report | `review` |
 | Gate | Jack decides | He sees it working. Is it what we agreed, and may it go out? The merge gate in `finishing-a-development-branch` | `acceptance` |
 | **4 Ship** | | | |
-| 4.1 Release | The work is live, and we have used it once for real | `finishing-a-development-branch` tests again, merges and publishes, and sets a date for the look-back | `done` |
-| 4.2 Look-back | We know whether it helped | The next release after the date asks Jack | `done` |
+| 4.1 Release | The work is live, and we have used it once for real | `finishing-a-development-branch` tests again, merges and publishes | `review` or `acceptance` |
+| 4.2 Report | What was planned, what happened and what it cost is written down. Then the ticket closes | The session that leads the work writes the Completion Report (`completion-report.md`). Its last line is "Did it help?" | `done` |
 
 - **Write the number with the name,** such as "2.3 Quotation". A skipped step keeps its number, so a number always means the same step.
 - **Every question to Jack starts with the place:** `<title> · 2.3 Quotation · waiting for your yes`.
 - **Medium or larger work does not enter group 2 without his yes to the pitch.** Small work skips what it does not need.
 - **There is no gate after Plan.** The session checks the plan itself and asks only when something is wrong with it, or when the
-  price goes above the approved range.
-- **A ticket marked Sign-off Auto** passes the last gate without Jack.
+  price goes above five times the approved price.
+- **A ticket marked Sign-off Auto** passes the last gate without Jack, and the session closes it after the report.
+  `completion-report.md` says when the report goes to him all the same.
 - **A Spike is a type of ticket, not a step.** It answers a question by reading and comparing, mostly in Discovery.
 - **The checks and limits of a task** come from its grade: `task-grading.md` and `task-budget.md`.
 
@@ -51,7 +52,8 @@ Only when Jack gives the signal that we start working on something. He uses ordi
 | He wants to build or develop something new, or change how something works | It starts at 1.1 Concept |
 | He says "let's work on this" about work that has started | It goes on at the step where it is |
 | He picks an idea from the backlog | It starts at 1.1 Concept, with the text of the idea. With an approved pitch it goes on at group 2 |
-| He wants a small fix to something that exists | The short path: one line on what changes and how much work it is, his yes, then the fix |
+| He asks for a small fix and says exactly what to change | The request is the yes: the fix, then a report of one line |
+| He wants a small fix, but something is still open | The short path: one line on what changes and how much work it is, his yes, then the fix |
 
 An idea in the backlog stays there, untouched, until Jack picks it.
 
@@ -65,27 +67,18 @@ Ask one question: is the approved spec still true? If yes, the change is small. 
 | The tasks are cut wrong, but the result stays the same | Small | Correct the plan, and grade the changed tasks again |
 | It must behave differently from the spec | Structural | Back to 2.2 Design, and Jack decides again |
 | We are solving the wrong problem | Structural | Back to 1.3 Shape up, and Jack decides again |
-| It would cost more than the top of the approved range | Structural | Stop. Jack pays more, makes it smaller, or ends it |
+| It costs more than the range | Small | Go on, and write the reason in the report |
+| It costs more than five times the price | Structural | Stop, and ask one level up: pay more, make it smaller, or end it |
 | Jack wishes for something new | New work | A quotation of its own, before it is built |
 
 ## When the work stops and asks Jack
 
 Between the gates the work goes on alone. In these cases it saves everything and asks:
 
-- A task reaches its limit in money or tries.
-- The work would pass the top of the approved range, or a risk that can stop the project comes true.
+- A task has used up its tries.
+- A task reaches five times its expected cost, or the work five times its price. This question goes one level up (`quotation.md`).
+- A risk that can stop the project comes true.
 - A model, tool or seat fails, and another one would be needed (`model-fallback.md`).
 - The plan contradicts itself, or a review finding contradicts the plan.
 - A step would cost money outside the Claude seats.
 - A change turns out to be structural.
-
-## The look-back
-
-A release proves that the work runs, not that it helped. So work with a full quotation gets a look-back:
-
-- **At the release,** the session writes one line in `~/.digismith-depot/sessions/<project>/look-backs.md`, with a date some weeks later.
-- **Every later release** in that project reads the file and asks Jack about each line whose date has come: did it help? The question shows
-  the quoted price next to the real cost.
-- **His answer goes into the line.** A new idea from it starts again at 1.1 Concept. A case study is written only when Jack asks for one.
-
-Nothing asks on the date itself. When a project has no later release, nobody asks.

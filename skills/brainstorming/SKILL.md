@@ -19,6 +19,12 @@ Every project goes through this process. A todo list, a single-function utility,
 
 ## Checklist
 
+First mark the start of this step. The key rule is at the end block, in "After the Design":
+
+```bash
+node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-start --ticket <Key> --step brainstorming
+```
+
 You MUST create a task for each of these items and complete them in order:
 
 1. **Explore project context** — check files, docs, recent commits. Read the approved pitch when there is one: on the ticket, or in `.digismith/docs/<slug>/pitch.md`. Medium or larger work without an approved pitch goes back to `digismith:shaping` before any design (a worker tells its parent). A Jira ticket goes on without one: shaping does not cover Jira. When the approved pitch names a prototype, run it now, inside its limit, and use its answers in the questions, the spec and the quotation (`<digismith-root>/standards/scripture/quotation.md`, "The prototype")
@@ -292,7 +298,7 @@ Then show the quotation in the conversation, with a link to the spec, and ask:
 
 > "<title> · 2.3 Quotation · waiting for your yes. The spec is in `<path>`. Is this what you want, and is it worth this price?"
 
-These are two answers. A yes to the spec alone is not a yes to the price: ask for the missing one. A plain "yes" to the whole question answers both. Write the approved range in the quotation: `Approved: up to $<top>, <date>`. Commit it with the spec.
+These are two answers. A yes to the spec alone is not a yes to the price: ask for the missing one. A plain "yes" to the whole question answers both. Write the approved range in the quotation: `Approved: about $<price>, range $<bottom> to $<top>, stop at $<five times the price>, <date>`. Commit it with the spec.
 
 Wait for the user's response. If they request changes, make them and re-run the spec review loop. Only proceed once the user approves.
 
@@ -314,7 +320,7 @@ Before invoking the next skill, mark the end of this step:
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-end --ticket <Key> --step brainstorming
 ```
 
-Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → skip, silently. A warning or non-zero exit never blocks the flow.
+Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → use the slug of the pitch file as `<Key>`, in the `tokens/entry.ts` commands only; no slug either → skip, silently. A warning or non-zero exit never blocks the flow.
 
 - Invoke the digismith:writing-plans skill to create a detailed implementation plan
 - Do NOT invoke any other skill. digismith:writing-plans is the next step.

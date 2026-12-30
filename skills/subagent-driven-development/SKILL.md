@@ -14,7 +14,7 @@ Execute plan by reading the grade of every task, dispatching a fresh implementer
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.
 
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, a limit or a switch that needs your human partner (Limits and Switches), or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
+**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are: BLOCKED status you cannot resolve, ambiguity that genuinely prevents progress, a limit or a switch that needs your human partner or your parent (Limits and Switches), or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
 
 ## When to Use
 
@@ -64,7 +64,7 @@ digraph process {
         "Fix with the fixer role (next try)" [shape=box];
         "Dispatch scoped re-review (./re-review-prompt.md)" [shape=box];
         "All findings addressed?" [shape=diamond];
-        "Tries or money used up?" [shape=diamond];
+        "Tries used up?" [shape=diamond];
         "Adjudicate each open finding" [shape=box];
         "Any load-bearing finding?" [shape=diamond];
         "STOP: keep the work, ask human partner" [shape=box];
@@ -86,7 +86,7 @@ digraph process {
     "Implementer asks questions?" -> "Implementer implements, tests, commits, self-reviews" [label="no"];
     "Implementer implements, tests, commits, self-reviews" -> "Standard: one proofread by the same implementer";
     "Standard: one proofread by the same implementer" -> "Tests pass?";
-    "Tests pass?" -> "Tries or money used up?" [label="no"];
+    "Tests pass?" -> "Tries used up?" [label="no"];
     "Tests pass?" -> "Heavy or risk 2?" [label="yes"];
     "Heavy or risk 2?" -> "Append completion to ledger, mark todo complete" [label="no"];
     "Heavy or risk 2?" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [label="yes"];
@@ -99,9 +99,9 @@ digraph process {
     "Fix with the fixer role (next try)" -> "Dispatch scoped re-review (./re-review-prompt.md)";
     "Dispatch scoped re-review (./re-review-prompt.md)" -> "All findings addressed?";
     "All findings addressed?" -> "Append completion to ledger, mark todo complete" [label="yes"];
-    "All findings addressed?" -> "Tries or money used up?" [label="no"];
-    "Tries or money used up?" -> "Fix with the fixer role (next try)" [label="no - next try"];
-    "Tries or money used up?" -> "Adjudicate each open finding" [label="yes"];
+    "All findings addressed?" -> "Tries used up?" [label="no"];
+    "Tries used up?" -> "Fix with the fixer role (next try)" [label="no - next try"];
+    "Tries used up?" -> "Adjudicate each open finding" [label="yes"];
     "Adjudicate each open finding" -> "Any load-bearing finding?";
     "Any load-bearing finding?" -> "STOP: keep the work, ask human partner" [label="yes"];
     "Any load-bearing finding?" -> "Park findings in ledger with rulings" [label="no"];
@@ -128,7 +128,7 @@ Once the worktree exists, mark the start of this step:
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-start --ticket <Key> --step implementation
 ```
 
-Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → skip, silently. A warning or non-zero exit never blocks the flow.
+Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → use the slug of the pitch file as `<Key>`, in the `tokens/entry.ts` commands only; no slug either → skip, silently. A warning or non-zero exit never blocks the flow.
 
 Send the Steward its event (DGS-551). Same key rule as the block above; no key: skip silently:
 
@@ -246,14 +246,16 @@ in its place: it would run on another model.
 - **Tries.** The first build is try 1. Every fix after a failed test or a review is one more try. Light and Standard have 2 tries.
   Heavy and every risk 2 task have 3. A proofread is not a try.
 - **Money.** Before every new dispatch for a task, run the `task-tokens` command of step 5 and read its `usd=` value. It covers all
-  steps of the task. When the value is missing or `unpriced`, say so in the ledger and go by the tries.
-- **The approved range.** When the spec has a quotation, it limits the whole ticket. Before you start a task or the final review, add up
-  the `usd=` values of all tasks so far and the likely cost of the next one. When that would pass the top, stop the whole build and ask
-  (`quotation.md`, "After the yes"). The sum leaves out planning and your own session, so say that it is too low. A missing or
-  `unpriced` value: say so in the ledger.
+  steps of the task, fixes and reviews too. The money of its level is what we expect, not a limit. Go on past it, and write a
+  `Note:` with the reason. Stop at five times that money. When the value is missing or `unpriced`, say so in the ledger and go by the tries.
+- **The approved range.** When the spec has a quotation, it covers the whole ticket. Before you start a task or the final review, add up
+  the `usd=` values of all tasks so far. Above the top: go on, and write a `Note:` with the reason. Above five times the price: stop the
+  whole build and ask one level up (`quotation.md`, "After the yes"). The sum leaves out planning and your own session, so say that it
+  is too low. A missing or `unpriced` value: say so in the ledger.
 - **Every question starts with the place:** `<title> · 3.2 Make · <what you need>`, or `3.3 Review` during the final review.
 - **At the first limit, stop this task.** Keep the work, append `Task <N>: paused (<limit or failure>)` to the ledger and ask your
-  human partner. Propose the next level when the tests still fail.
+  human partner. A money limit goes one level up: to the parent of this session, or to your human partner when it has none. Propose the
+  next level when the tests still fail.
 - **Never switch by yourself.** Another seat, provider, model or level needs your human partner's yes, also after a failure. Save
   the work, pause the task, and propose the smallest change first. Go on with the tasks that do not need this one.
 - **A model never reviews its own build.** If a backup would do that, stop and ask.
@@ -261,7 +263,7 @@ in its place: it would run on another model.
   task and said yes to its expected price. Never offload by yourself.
 - **Record every switch:** `Task <N>: fallback - <what failed> - <what the human partner chose> - <what happened>`.
 
-In role mode send these questions to your parent. Only Jack can say yes, and your parent passes his answer on.
+In role mode send these questions to your parent. Your parent may say yes to a money limit. For the rest only Jack can say yes, and your parent passes his answer on.
 
 ## The Task Loop
 
@@ -452,8 +454,8 @@ minors — they never extend the loop.
 Never fix findings yourself in the controller session — your context stays
 clean for coordination, and controller fixes skip review.
 
-**The breaker.** When a limit is reached and findings are still open, stop
-dispatching. When tests fail, pause and ask (Limits and Switches). Otherwise adjudicate each open finding yourself — you hold the plan and
+**The breaker.** Five times the money: stop and ask one level up (Limits and Switches). Never park a finding for that reason. When the
+tries are used up and findings are still open, stop dispatching. When tests fail, pause and ask (Limits and Switches). Otherwise adjudicate each open finding yourself — you hold the plan and
 the cross-task context the reviewer lacks:
 
 - **The reviewer is wrong, or the point is contestable:** park it —
@@ -488,6 +490,9 @@ same message as your other bookkeeping:
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a
   tripped breaker
+
+Copy each note from the builder and the reviewer to the ledger, one line each: `Note: Task <N>: <surprise, failed try or workaround>`.
+Add your own, such as a changed plan or a switched model. The Completion Report is written from them.
 
 Then mark the end of this task's window:
 
@@ -717,7 +722,17 @@ Then take the token snapshot:
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts snapshot --ticket <Key> --ledger <workspace>/progress.md --write
 ```
 
-Use the key from the step-start block in Setup. Then delete this plan's workspace
+Use the key from the step-start block in Setup. Then save the notes for the Completion Report, next to the plan file:
+
+```bash
+if grep -q '^Note: ' <workspace>/progress.md; then
+  grep '^Note: ' <workspace>/progress.md > <plan folder>/completion-notes.md
+  git add <plan folder>/completion-notes.md
+  git commit -m "docs: notes for the completion report" -- <plan folder>/completion-notes.md
+fi
+```
+
+Then delete this plan's workspace
 (`rm -rf <workspace>`) — the git history is the record now. Sibling
 directories belong to other plans; leave them alone.
 

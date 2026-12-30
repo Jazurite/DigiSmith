@@ -169,6 +169,9 @@ Subagent (digismith:scripture-review):
 
     **Reasoning:** [1-2 sentence technical assessment]
 
+    **Notes:** [each surprise or workaround you saw that is not a finding,
+    one line each, or "none"]
+
     ## Findings Block
 
     End your report with one fenced block whose info string is exactly

@@ -29,6 +29,8 @@ global:
     description: Touch only what the request requires; don't refactor or clean up adjacent code
 
 scripture:
+  completion-report:
+    description: The Completion Report that closes every ticket, in three sizes, with who writes it, what the cost line holds, and when Jack must see it
   initiation:
     description: How every agent gets its Identity Card, who drafts and approves it, and what an agent may do before it has one
   life-cycle:
@@ -42,7 +44,7 @@ scripture:
   role-context:
     description: What the grader, builder, proofreader, reviewer, fixer and judge get in their prompt, and what they must not see
   task-budget:
-    description: Limit in money and tries for each task level, and the stop rule
+    description: Expected cost and tries for each task level, and the stop at five times the cost
   task-grading:
     description: Grade each task on five traits during refinement, to choose its level, models and steps
 

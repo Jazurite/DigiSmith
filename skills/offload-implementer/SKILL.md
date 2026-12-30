@@ -273,7 +273,7 @@ The command prints a summary: `finished`, `stopped` (the limit that ended
 it), the number of requests, also those OpenCode makes in the background,
 and the price at list price. `<out>.requests.jsonl` has one line per
 request. `--max-usd` counts this command only: for a fix round, give what is
-left of the task's budget. When `stopped` is set, keep the work and ask Jack.
+left of the price Jack approved for this run. When `stopped` is set, keep the work and ask Jack.
 A fresh task gets a new session and a new `--state`.
 
 **`claude-code` runner, fresh task:** export the two env vars and the

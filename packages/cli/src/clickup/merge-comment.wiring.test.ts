@@ -27,16 +27,17 @@ describe("finishing merge-comment wiring", () => {
     expect(option2).not.toContain("merge-comment");
     expect(text.split("dg clickup merge-comment").length - 1).toBe(1);
   });
-  it("reads both pins in the merged event block, before cleanup", () => {
+  it("reads both pins after the merge, before cleanup; the merged event comes after the merge comment", () => {
     const merged = option1.indexOf("dg steward event merged");
-    const blockStart = option1.lastIndexOf("Send the Steward the merge (DGS-551).", merged);
-    const blockEnd = option1.indexOf("Once the push succeeds, fire the `post-finish` lifecycle hook", merged);
+    const blockStart = option1.indexOf("Read two values now and keep them");
+    const blockEnd = option1.indexOf("Once the push succeeds, fire the `post-finish` lifecycle hook");
     const cleanup = option1.indexOf("run the post-merge cleanup (Step 6)");
     const headRead = option1.indexOf("git rev-parse refs/digismith/post-finish/<feature-branch>/head", blockStart);
     const baseRead = option1.indexOf("git rev-parse refs/digismith/post-finish/<feature-branch>/base", blockStart);
     expect(merged).toBeGreaterThan(-1);
     expect(blockStart).toBeGreaterThan(-1);
-    expect(blockEnd).toBeGreaterThan(merged);
+    expect(blockEnd).toBeGreaterThan(blockStart);
+    expect(merged).toBeGreaterThan(option1.indexOf("dg clickup merge-comment"));
     expect(cleanup).toBeGreaterThan(blockEnd);
     for (const at of [headRead, baseRead]) {
       expect(at).toBeGreaterThan(blockStart);

@@ -55,6 +55,14 @@ export interface Registry {
   read(ticket: string): RegistryEntry[];
 }
 
+/** The session that led the work. An upper limit, never part of the ticket total. */
+export interface MainSession {
+  sessions: string[];
+  models: Record<string, Counts>;
+  usd_at_most: number; // priced responses only
+  unpriced_models: string[];
+}
+
 export interface Snapshot {
   schema_version: 1;
   ticket: string;
@@ -64,5 +72,6 @@ export interface Snapshot {
   tasks: Record<string, Record<string, Counts>>; // task id -> model -> counts
   sessions: { session_id: string; role: Role | "unknown"; attribution: "registry" | "inferred" }[];
   unattributed: Record<string, Counts>;
+  main_session?: MainSession; // absent when no main session left step marks
   inferred_steps?: Step[]; // steps counted without a step_start mark; absent when none
 }

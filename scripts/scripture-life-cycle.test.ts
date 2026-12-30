@@ -22,7 +22,7 @@ describe("life cycle page", () => {
     ["1.1 Concept", "concept"], ["1.2 Discovery", "discovery"], ["1.3 Shape up", "discovery"],
     ["2.1 Prototype", "refinement"], ["2.2 Design", "refinement"], ["2.3 Quotation", "refinement"],
     ["3.1 Plan", "refinement"], ["3.2 Make", "in progress"], ["3.3 Review", "review"],
-    ["4.1 Release", "done"], ["4.2 Look-back", "done"],
+    ["4.1 Release", "review` or `acceptance"], ["4.2 Report", "done"],
   ];
   const row = (step: string) => page.split("\n").find((line) => line.startsWith(`| ${step} |`)) ?? "";
 

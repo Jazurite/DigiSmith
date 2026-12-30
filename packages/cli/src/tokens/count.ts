@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { claudeProjectsDir, findTranscript, inferSessionsForTicket } from "./attribution.ts";
 import { readClaudeCodeSession } from "./claude-code-reader.ts";
+import { countMainSession } from "./main-session.ts";
 import { depotRegistryDir } from "./registry.ts";
 import { buildSnapshot } from "./snapshot.ts";
 import type { Counts, Registry, RegistryEntry, Snapshot, UsageRecord } from "./types.ts";
@@ -24,11 +25,15 @@ export interface Collected {
   missingSessions: string[];
 }
 
+const TICKET_KEY = /^[A-Za-z][A-Za-z0-9]*-[0-9]+$/;
+
 export function collectRecords(opts: Pick<CountOptions, "ticket" | "registry" | "projectsDir">): Collected {
   const root = opts.projectsDir ?? claudeProjectsDir();
   const entries = opts.registry.read(opts.ticket);
   const registered = entries.flatMap((e) => (e.kind === "session" ? [e.session_id] : []));
-  const inferred = inferSessionsForTicket(opts.ticket, root).filter((s) => !registered.includes(s)).sort();
+  // Only a real ticket key is safe to look up in titles, branches and folder names. A slug is a common word.
+  const found = TICKET_KEY.test(opts.ticket) ? inferSessionsForTicket(opts.ticket, root) : [];
+  const inferred = found.filter((s) => !registered.includes(s)).sort();
   const ticketSessions = new Set([...registered, ...inferred]);
   const missingSessions: string[] = [];
   // A resumed transcript replays earlier responses, so dedupe across sessions too.
@@ -57,8 +62,8 @@ export function collectRecords(opts: Pick<CountOptions, "ticket" | "registry" | 
 }
 
 export function countTicket(opts: CountOptions): Snapshot {
-  const { records, entries, inferred } = collectRecords(opts);
-  return buildSnapshot({
+  const { records, entries, inferred, ticketSessions } = collectRecords(opts);
+  const snapshot = buildSnapshot({
     ticket: opts.ticket,
     generatedAt: (opts.now ?? (() => new Date().toISOString()))(),
     records,
@@ -66,6 +71,8 @@ export function countTicket(opts: CountOptions): Snapshot {
     inferredSessions: inferred,
     taskAgents: opts.taskAgents,
   });
+  const main = countMainSession(entries, ticketSessions, opts.projectsDir);
+  return main ? { ...snapshot, main_session: main } : snapshot;
 }
 
 function row(label: string, model: string, c: Counts): string {
@@ -85,6 +92,12 @@ export function renderTable(snapshot: Snapshot): string {
     for (const [model, c] of Object.entries(models)) lines.push(row(`task ${task}`, model, c));
   }
   for (const [model, c] of Object.entries(snapshot.unattributed)) lines.push(row("unattributed", model, c));
+  const main = snapshot.main_session;
+  if (main) {
+    for (const [model, c] of Object.entries(main.models)) lines.push(row("main session", model, c));
+    const missing = main.unpriced_models.length > 0 ? `; without a price: ${main.unpriced_models.join(", ")}` : "";
+    lines.push(`main session: at most $${main.usd_at_most.toFixed(2)}, not in the totals above${missing}`);
+  }
   lines.push("", `sessions: ${snapshot.sessions.map((s) => `${s.session_id} (${s.attribution})`).join(", ") || "none"}`);
   return lines.join("\n");
 }

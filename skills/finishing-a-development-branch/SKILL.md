@@ -17,7 +17,7 @@ Before Step 1, mark the start of this step:
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-start --ticket <Key> --step finishing
 ```
 
-Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → skip, silently. A warning or non-zero exit never blocks the flow. Keep the key for the end block.
+Take `<Key>` from the board folder name, or from the branch or worktree name with `^([A-Za-z]+-[0-9]+)(__|-|$)`, uppercasing the first group (`dgs-2140` gives `DGS-2140`, never `DGS-214`). No key → use the slug of the pitch file as `<Key>`, in the `tokens/entry.ts` commands only; no slug either → skip, silently. A warning or non-zero exit never blocks the flow. Keep the key for the end block.
 
 The end blocks also write the token snapshot. In DigiSmith's own repo it goes to the ticket's board folder. In any other repo it goes to the depot, never the client repo. Committing it stays with this flow's own rules.
 
@@ -198,8 +198,9 @@ before seeing this result is not that yes either. When they have already seen th
   and wait. Your parent passes on the answer.
 - **Nobody is there to answer:** do not merge. Keep the branch and report that it waits for approval.
 
-**Only a ticket that is marked Sign-off Auto skips this gate.** The mark is the ticket's Sign-off field, the `Sign-off:` line of the order,
-or the Sign-off line of the approved pitch. A Refiner's proposal is not a mark. No mark, no ticket, or a mark you cannot read: stop at the gate.
+**Only a ticket that is marked Sign-off Auto skips this gate.** A small fix that your human partner asked for in exact words counts as marked Auto. The mark is the ticket's Sign-off field, the `Sign-off:` line of the order,
+or the Sign-off line of the approved pitch. A Refiner's proposal is not a mark. No mark, no ticket, or a mark you cannot read: stop at the gate, except for such a small fix.
+A ticket that is marked Sign-off Jack always stops here.
 
 #### Merge
 
@@ -298,13 +299,7 @@ report the rejection plainly, and investigate — do not force-push
 automatically. Force-push only on your human partner's explicit request
 (see "The push was rejected — force-push will fix it" below).
 
-Send the Steward the merge (DGS-551). `<merge-commit-sha>` is `git rev-parse refs/digismith/post-finish/<feature-branch>/head`. Read `<pre-merge-sha>` now too: `git rev-parse refs/digismith/post-finish/<feature-branch>/base`. Keep both values: the cleanup (Step 6) deletes the pins, and the merge comment below needs them. Same key rule as the start block. Sign-off Auto goes to done with its due date, Sign-off Jack goes to acceptance, an unmarked ticket records the merge:
-
-```bash
-dg steward event merged --ticket <Key> --hook --by finishing --sha <merge-commit-sha> || true
-```
-
-The command prints its own line on a refusal or an error; `|| true` keeps a non-zero exit from blocking. Read the printed line and go on. Only Option 1 sends this. Option 2 (push and PR) sends nothing: the merge happens later, and whoever merges the PR sends this line. Keep-as-is and discard send nothing.
+Read two values now and keep them: `<merge-commit-sha>` is `git rev-parse refs/digismith/post-finish/<feature-branch>/head`, and `<pre-merge-sha>` is `git rev-parse refs/digismith/post-finish/<feature-branch>/base`. The cleanup (Step 6) deletes the pins, and the commands below need both.
 
 Once the push succeeds, fire the `post-finish` lifecycle hook: see `fire-lifecycle-hook.md`
 (in this skill's own folder) for the procedure. This runs in every repo,
@@ -351,6 +346,37 @@ dg clickup merge-comment --task <Key> --base <pre-merge-sha> --head <merge-commi
 ```
 
 The command skips a head it already posted, so a re-run adds nothing. It prints its own line on a refusal or an error; `|| true` keeps a non-zero exit from blocking. When the command prints a line that starts with `warn:`, append `Merge comment: failed (<that line>)` to the ledger when one exists, and go on. A failed post never blocks finishing. No status change, no file, no token number goes into this comment. If the classifier blocks the command, tell your conductor; the conductor posts it.
+
+#### Report
+
+Step 4.2. Write the Completion Report now, before the ticket closes. The rules, the three sizes and the place are in
+`<digismith-root>/standards/scripture/completion-report.md`.
+
+1. **Size:** one line for simple work, longer when the scope or something unusual asks for it.
+2. **Records:** the spec with its price, the snapshot above, `report.html`, the reviews, and `completion-notes.md` next to the plan.
+   Name the record of each number, and say what is missing.
+3. **Save it now,** before any question: a longer report is a file. When it is inside the repository, commit it to `<base-branch>` with a
+   pathspec, and push it.
+4. **Sign-off Auto:** check "When it needs Jack" on that page. One of the reasons is true: show the report, and send the event below only
+   after the yes. None is true: go on.
+5. **Sign-off Jack:** send the event below, show the report, and ask in one sentence whether the ticket may close. Start with the place:
+   `<title> · 4.2 Report · waiting for your yes`. After the yes: `dg steward event accepted --ticket <Key> --by finishing --answer yes --quote "<the words of the yes>"`.
+6. **No mark:** send the event below, which only records the merge. Show the report and ask, as for Jack. After the yes:
+   `dg steward event verified --ticket <Key> --by finishing`. A small fix that skipped the gate needs no question: send both.
+
+A failed hook or cleanup does not skip the report and the event. While the report waits for a yes, write `<merge-commit-sha>` and
+"report waits" in the ledger or the handoff note, so that the next session can send the event.
+
+A worker that leads this ticket writes the report too, and gives it to its parent. Where a step above asks your human partner, it asks
+its parent and waits.
+
+Then send the Steward the merge (DGS-551). Same key rule as the start block. Sign-off Auto goes to done with its due date, Sign-off Jack goes to acceptance, an unmarked ticket records the merge:
+
+```bash
+dg steward event merged --ticket <Key> --hook --by finishing --sha <merge-commit-sha> || true
+```
+
+The command prints its own line on a refusal or an error; `|| true` keeps a non-zero exit from blocking. Read the printed line and go on. Only Option 1 sends this. Option 2 (push and PR) sends nothing: the merge happens later. Whoever merges the pull request writes the Completion Report first, and then sends this line. Keep-as-is and discard send nothing.
 
 When the ticket's `report.html` already exists in its board folder (`.digismith/board/<Key>—*/report.html`), send `documented`. A refusal from any status but done is normal (a Sign-off Jack ticket waits in acceptance; the Maestro sends it after the acceptance):
 
@@ -438,6 +464,9 @@ dg clickup attach-record --task <Key> --file <board folder>/report.html || true
 The command prints its own line on a refusal or an error; `|| true` keeps a non-zero exit from blocking. Read the printed line and go on.
 
 Same key rule as above. When the command prints a line that starts with `warn:`, append `Attach record: failed (<that line>)` to the ledger when one exists, and go on. If the classifier blocks the command, tell your conductor; the conductor attaches the file. Status moves follow SOP DGS-731.
+
+**The report comes with the merge.** Whoever merges the pull request writes the Completion Report first (Option 1, "Report"), and then sends
+`merged`. When you do not merge it yourself, say so in your closing message and in the handoff note.
 
 Once the Teams-notification offer is resolved (either answer), continue to Step 7 to hand off.
 
@@ -557,10 +586,10 @@ refuses. The discard section above removes the worktree and the branch itself.
 deliberate deferral, not completion, the same distinction Step 4.5 already draws for its own
 follow-up.
 
-### Look-back
+### Did it help?
 
 Do this first, also in a worker, and only when the project has `~/.digismith-depot/sessions/<project>/`. The rules are in
-`<digismith-root>/standards/scripture/life-cycle.md`.
+`<digismith-root>/standards/scripture/completion-report.md`.
 
 1. **This work has a full quotation** (not the one-line form): add a line to `look-backs.md` in that folder. Create the file when it is missing.
    Choose a date about four weeks later, or the date your human partner names:
@@ -568,7 +597,7 @@ Do this first, also in a worker, and only when the project has `~/.digismith-dep
    `- <YYYY-MM-DD> · <Key> <title> · Did it help? <what should be better, from the pitch> · quoted $<price> ($<bottom> to $<top>), real $<cost> · open`
 
 2. **The file has an `open` line whose date has come:** ask your human partner about it, one question for each line, and write the answer in
-   place of `open`. A worker gives these lines to its parent instead.
+   place of `open`, here and in the last line of its Completion Report. A worker gives these lines to its parent instead.
 
 ### Hand off
 

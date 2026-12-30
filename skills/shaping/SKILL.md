@@ -32,7 +32,7 @@ Say the idea back in one sentence first, in Jack's own words. That is 1.1 Concep
 | A ticket in another tracker | that tracker's own commands. Keep the text that is there | set `discovery` at the start of 1.2, when the tracker has it |
 | No ticket | `.digismith/docs/<slug>/pitch.md` in the project: `# <title>`, `## Request` with Jack's words, then the pitch | none |
 
-Outside ClickUp, skip every `dg` command and every token command below. Do not make a ClickUp ticket for it. When there is no project folder
+Outside ClickUp, skip every `dg` command below. The token commands stay: `<Key>` is the key of the other ticket, or the slug of the pitch file. Do not make a ClickUp ticket for it. When there is no project folder
 yet, ask in Step 6 where it should live. The slug is the title in lowercase with hyphens, at most about 40 characters.
 
 ## Hard Gate
@@ -41,7 +41,7 @@ Write nothing to the ticket or the pitch file until Jack has said yes to the fin
 
 ## Process
 
-Mark the start of this step, with `<Key>` taken from the ticket you are shaping:
+Mark the start of this step, with `<Key>` taken from the ticket you are shaping, or the slug:
 
 ```bash
 node --experimental-strip-types ~/.digismith-depot/repo/packages/cli/src/tokens/entry.ts step-start --ticket <Key> --step shaping
@@ -103,7 +103,7 @@ The drawing is the only sketch. No element list and no technical design: those a
 
 1. Risks: list what looks risky or unknown. Flag it only; do not solve it. When a risk can stop the project, or the price would be a wild guess, propose a prototype with its questions and its own small limit (`<digismith-root>/standards/scripture/quotation.md`, "The prototype").
 2. Roadmap fit: read the epics and initiatives in the ticket's list and propose a parent and a milestone, with one reason. Never propose a done milestone. A ticket that fits no initiative becomes an open question: it may not be worth a bet yet.
-3. Sign-off, with one reason: **Auto** for a fully defined contract (a new API command, internal tools, refactors, tests, docs); **Jack** for taste, look and wording, personal data, business choices, anything public, cost or irreversible.
+3. Sign-off, with one reason: **Auto** for a fully defined contract (a new API command, internal tools, refactors, tests, docs); **Jack** for taste, look and wording while the choice is still open (a text or colour he named exactly is Auto), personal data, business choices, anything public, cost or irreversible.
 4. Mode, with one reason: **Autonomous** (the factory may claim it) or **Manual** (attended work, the factory never claims it).
 
 ### Step 5: Ask

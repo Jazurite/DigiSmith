@@ -3,7 +3,8 @@ import { dirname } from "node:path";
 import { findTranscript } from "./attribution.ts";
 import { collectRecords, countTicket, renderTable, resolveSnapshotPath } from "./count.ts";
 import { parseTaskAgents } from "./ledger.ts";
-import { createDepotRegistry, isTaskId } from "./registry.ts";
+import { closeOtherMarks } from "./main-session.ts";
+import { createDepotRegistry, depotRegistryDir, isTaskId } from "./registry.ts";
 import { taskUsage } from "./stamp.ts";
 import { STEPS, type Role, type Snapshot, type Step } from "./types.ts";
 
@@ -112,6 +113,7 @@ function main(argv: string[]): void {
           if ((e.kind === "step_start" || e.kind === "step_end") && e.session_id === id && (!latest || e.ts >= latest.ts)) latest = e;
         }
         if (latest?.kind === "step_start" && latest.step === step) return;
+        closeOtherMarks(registry, depotRegistryDir(), ticket, id, new Date().toISOString());
       }
       registry.append({ kind: cmd === "step-start" ? "step_start" : "step_end", ticket, step, session_id: id, ts: new Date().toISOString() });
       return;

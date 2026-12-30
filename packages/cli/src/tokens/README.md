@@ -91,3 +91,9 @@ Agent time is active time. For each closed window (a `task_start` with its `task
 Stamps file: `~/.digismith-depot/token-registry/<Key>.stamps.jsonl`. Each stamp is also appended to this file as one JSON line. The ledger is deleted before finishing, so the total reads the stamps file, not the ledger.
 
 Idempotence: a stamp that is already in the ledger (a line), in the stamps file or in ClickUp (the marker on the first line of the comment) is not posted again. A second run changes nothing.
+
+## The main session
+
+The session that leads the work is not registered for a ticket. It leaves `step_start` and `step_end` marks. The snapshot counts its responses between these marks, helpers included, in `main_session`, and prints `main session: at most $X`. It is an upper limit, because other talk in that time is counted too. It is never part of `steps`, `tasks`, the ticket total or the Hallmark block.
+
+A start for one ticket closes the open mark that the same main session has on another ticket, so one response counts for one ticket. A session that is registered for ticket A keeps its marks on A: when it also marks ticket B, those responses count in the total of A and in the main session line of B. A mark without an end counts to the last response. Only a key like `ABC-123` is looked up in titles, branches and folder names, never a slug. Work without a ticket uses the slug of its pitch as the key. A model without a price is named, not guessed.

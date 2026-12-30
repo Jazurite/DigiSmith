@@ -47,7 +47,7 @@ A Big idea is split during shaping, so it has no quotation of its own.
 - **Start from the real cost of similar finished tickets.** Their `tokens.json` has the usage. Without one, write "a judgement, not measured".
 - **The bottom** is the cost when everything works the first time. **The top** also has the extra tries, the fixes and the risks that
   change the project. A risk that stops the project is never hidden in the range.
-- **A yes covers the whole range,** up to the top.
+- **The range is a forecast, not a limit.** Work goes on past the top, and the report says why. The limit is five times the price.
 
 ## The prototype
 
@@ -79,10 +79,13 @@ what the price depends on.
 
 ## After the yes
 
-- **Inside the range:** go on. Show the real cost at the last gate.
-- **Stop before the cost passes the top.** Keep the work, and tell Jack what happened, what is finished and what the rest would cost. He
-  chooses: pay more, make it smaller, or end it.
+- **Go on, also above the range.** Keep the cost in the record, show it at the last gate, and write the reason for a difference in the
+  Completion Report.
+- **Stop at five times the price.** One limit covers the whole work, with its fixes, reviews and follow-up tasks. Keep the work, and ask
+  one level up: the parent of the session, or Jack when it has none. Say what happened, what is finished and what the rest would cost.
+  The answer is one of three: pay more, make it smaller, or end it.
+- **Why so wide:** we have no average yet (Jack, 2026-12-30). When there are enough Completion Reports, make it tighter.
 - **A new unknown or risk that can stop the project** also stops the work, whatever it has cost.
 - **A new wish is not in the range.** It gets its own one-line quotation first.
 - **A top above what the pitch said the idea is worth** goes to Jack with that sentence first.
-- **The task limits in `task-budget.md` stay.** The first limit that is reached stops the work.
+- **The task limits in `task-budget.md` stay.** A task limit stops that task. The limit of the whole work stops the build.

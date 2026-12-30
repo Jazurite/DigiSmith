@@ -133,6 +133,7 @@ Subagent (digismith:scripture-build-small or digismith:scripture-build-hard, by 
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns
+    - **Notes:** each surprise, failed try and workaround, one line each, or "none". They go into the Completion Report
 
     Then report back with ONLY (under 15 lines — the detail lives in the
     report file):
@@ -140,6 +141,7 @@ Subagent (digismith:scripture-build-small or digismith:scripture-build-hard, by 
     - Commits created (short SHA + subject)
     - One-line test summary (e.g. "14/14 passing, output pristine")
     - Your concerns, if any
+    - Your notes, if any
     - The report file path
 
     If BLOCKED or NEEDS_CONTEXT, put the specifics in the final message

@@ -41,9 +41,10 @@ The status flow is the SOP DGS-731. Every send is `dg steward event <event> --ti
 | `refinement-started` | the refine worker | bootstrap, adopt |
 | `started` | the factory (in process), the Builder | `autonomous/steward-started.ts`, the order text, subagent-driven-development, executing-plans, init |
 | `review-started` | the Builder | subagent-driven-development at `task-start --task final` (role mode runs it too); a Reviewer sends no event |
-| `merged` | finishing, Option 1 | after the push; Option 2: whoever merges the PR |
+| `merged` | finishing, Option 1 | after the push and the Completion Report; Option 2: whoever merges the PR, after the report |
+| `verified`, `accepted` | finishing | after Jack's yes to the Completion Report: `verified` without a Sign-off mark, `accepted` with his words as the quote for Sign-off Jack. The Maestro may send `accepted` too |
 | `documented` | report-implementation, finishing | after `report.html` is committed. The report's send is refused before the merge (the ticket is in review); finishing's send after the merge applies |
-| `discovery-started`, `shaped`, `approved`, `accepted`, `completed`, `discard`, `close` | the Maestro, never a hook | see the Maestro rule |
+| `discovery-started`, `shaped`, `approved`, `completed`, `discard`, `close` | the Maestro, never a hook | see the Maestro rule |
 | `returned` | the Director's code (`autonomous/director/escalate.ts`), and the shaping skill when an idea is put aside; never a hook | an escalation moves the ticket back to concept. The Director's refine gate also sends `approved --into to do` with its own approval line as the quote |
 
 Not hooked: `claimed` (the factory's lock, `autonomous/scan.ts`), the claim rollback, `scheduled` to `to do` (`schedule-release`). `status-writers.test.ts` keeps this list honest.
